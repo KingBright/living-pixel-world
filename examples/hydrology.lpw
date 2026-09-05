@@ -1,0 +1,12 @@
+# Requires --sandbox. Rain and extraction are separately accounted sources/sinks.
+status
+rain 10
+assert water
+ticks 120
+verify
+assert water
+assert coins
+save out/hydrology
+record out/hydrology.lpwr
+render out/hydrology.bmp
+status

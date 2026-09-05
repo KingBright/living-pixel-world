@@ -1,0 +1,7 @@
+(
+    id: "archetype.settlement.river_market_town",
+    population_range: (1200, 4500),
+    requires: ["navigable_river", "arable_land", "regional_road"],
+    districts: ["river_port", "market", "crafts", "residential", "temple"],
+    common_industries: ["grain_milling", "brewing", "fishing", "boatbuilding", "textiles"],
+)

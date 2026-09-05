@@ -1,0 +1,22 @@
+[package]
+name = "world_client"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+
+# Deliberately separate: the simulation workspace has no registry dependencies.
+[workspace]
+
+[features]
+default = []
+audio = ["dep:rodio"]
+
+[dependencies]
+world_runtime = { path = "../../crates/world_runtime" }
+world_view = { path = "../../crates/world_view" }
+minifb = { version = "=0.28.0", default-features = false, features = ["x11"] }
+rodio = { version = "=0.20.1", optional = true, default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"

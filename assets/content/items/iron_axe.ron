@@ -1,0 +1,13 @@
+(
+    id: "item.tool.iron_axe",
+    display_name: "铁斧",
+    tags: ["tool", "woodcutting", "weapon"],
+    mass_g: 1850,
+    volume_ml: 1400,
+    durability: 720,
+    material_parts: [
+        (material: "iron", mass_g: 950),
+        (material: "ash_wood", mass_g: 760),
+        (material: "leather", mass_g: 140),
+    ],
+)

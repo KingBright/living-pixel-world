@@ -1,0 +1,55 @@
+# key	name	station	minutes	inputs	outputs
+mill_flour	Mill flour	mill	20	wheat:1	flour:1
+bake_bread	Bake bread	oven	30	flour:1,water:1,firewood:1	bread:2
+brew_beer	Brew beer	brewery	180	barley:2,water:4	beer:5
+preserve_fruit	Preserve fruit	kitchen	40	apple:4,honey:1,firewood:1	preserve:2
+ferment_wine	Ferment wine	brewery	720	berry:30,water:1	wine:3
+make_vinegar	Make vinegar	brewery	720	wine:1	vinegar:1
+make_cheese	Make cheese	kitchen	120	milk:4,salt:1	cheese:3
+cook_meat	Roast meat	campfire	15	raw_meat:1,firewood:1	cooked_meat:1
+dry_fish	Salt fish	kitchen	60	fish:2,salt:1	dried_fish:3
+compound_medicine	Compound medicine	apothecary	45	herb:4,honey:1,water:1	medicine:3
+rett_flax	Ret flax	loom	60	flax:2,water:1	fiber:3
+spin_fiber	Spin plant fiber	loom	30	fiber:2	yarn:2
+spin_wool	Spin wool	loom	25	wool:1	yarn:2
+weave_cloth	Weave cloth	loom	60	yarn:4	cloth:2
+sew_clothes	Sew clothes	loom	60	cloth:2,yarn:1	clothes:2
+saw_planks	Saw planks	sawmill	30	log:1	plank:3
+split_firewood	Split firewood	hand	15	log:1	firewood:4,stick:2
+burn_charcoal	Burn charcoal	kiln	180	log:2	charcoal:3,ash:2
+fire_bricks	Fire bricks	kiln	60	clay:5,firewood:1	brick:5
+fire_pottery	Fire pottery	kiln	45	clay:2,firewood:1	pottery:2
+burn_lime	Burn lime	kiln	90	stone:2,charcoal:1	lime:2
+smelt_iron	Smelt iron	forge	90	iron_ore:3,charcoal:1	iron:2
+smelt_copper	Smelt copper	forge	90	copper_ore:3,charcoal:1	copper:2
+alloy_bronze	Alloy bronze	forge	90	copper:2,tin_ore:1,charcoal:1	bronze:2
+forge_nails	Forge nails	forge	30	iron:1,charcoal:1	nail:8
+forge_knife	Forge knife	forge	45	iron:1,stick:1,charcoal:1	knife:2
+forge_axe	Forge axe	forge	60	iron:2,stick:2,charcoal:1	axe:1
+forge_pickaxe	Forge pickaxe	forge	75	iron:3,stick:2,charcoal:1	pickaxe:1
+forge_sword	Forge sword	forge	90	iron:2,leather:1,charcoal:1	sword:1
+make_spear	Make spear	hand	30	iron:1,stick:3	spear:1
+make_shield	Make shield	workbench	60	plank:2,leather:1,nail:2	shield:1
+make_bow	Make bow	workbench	60	plank:1,yarn:2	bow:1
+make_arrows	Make arrows	hand	20	stick:2,iron:1	arrow:12
+twist_rope	Twist rope	hand	30	fiber:3	rope:1
+weave_net	Weave net	loom	60	rope:2,yarn:1	net:1
+build_boat	Build boat	shipyard	360	plank:15,nail:20,rope:4	boat:1
+build_cart	Build handcart	workbench	180	plank:9,nail:10,iron:2	cart:1
+build_barrel	Build barrel	workbench	90	plank:3,iron:1	barrel:1
+make_torch	Make torch	hand	10	stick:1,tallow:1,fiber:1	torch:2
+smelt_glass	Smelt glass	kiln	90	sand:3,ash:1,charcoal:1	glass:2
+build_crate	Build crate	workbench	60	plank:2,nail:2	crate:1
+build_chair	Build chair	workbench	60	plank:2,nail:2	chair:1
+build_table	Build table	workbench	90	plank:4,nail:4	table:1
+make_lantern	Make lantern	workbench	75	iron:1,glass:1,oil:1	lantern:1
+press_oil	Press seed oil	mill	45	seed:10	oil:1
+compost_scraps	Compost fruit and straw	hand	720	apple:10,straw:3	compost:2
+save_seed	Select planting seed	hand	20	wheat:1	seed:8
+process_reed	Process reed fiber	hand	30	reed:4	fiber:3
+make_dye	Extract plant dye	kitchen	60	herb:4,water:1	dye:3
+tan_fur	Tan hide	workbench	180	fur:3,lime:1,water:1	leather:2
+render_tallow	Render meat and fat	kitchen	45	raw_meat:2,firewood:1	tallow:2,bone:1,cooked_meat:1
+thresh_grain	Thresh grain and straw	hand	15	wheat:3	wheat:2,straw:1
+bundle_sticks	Bundle kindling	hand	15	stick:8	firewood:1
+mill_oats	Mill oat flour	mill	20	oats:1	flour:1

@@ -1,0 +1,52 @@
+//! Authoritative command protocol, shared by native input, scripts and replay.
+use crate::{codec::{Binary,Reader},types::*,Error,Result};
+
+#[derive(Debug,Clone,Copy,PartialEq,Eq)]
+pub enum BuildKind {Campfire,Gate,Bridge,Wall,Farm,Well,Chest}
+crate::binary_enum!(BuildKind {Campfire=0,Gate=1,Bridge=2,Wall=3,Farm=4,Well=5,Chest=6});
+#[derive(Debug,Clone,Copy,PartialEq,Eq)]
+pub enum Action {
+    Move {dx:i8,dy:i8}, Gather {at:Pos,item:Option<ItemId>,quantity:u32},
+    Craft {recipe:u16,batches:u32},CancelCraft {slot:u16}, Buy {town:u16,item:ItemId,quantity:u32},Sell {town:u16,item:ItemId,quantity:u32},
+    Eat {item:ItemId},Equip {item:ItemId},Attack,Dodge,Fire {target:Pos},
+    Build {kind:BuildKind,at:Pos},ToggleGate {id:u64},RepairRoad {road:u16},CleanWater {at:Pos},
+    Accept {contract:u64},Claim {contract:u64},Abandon {contract:u64},
+    Deposit {chest:u64,item:ItemId,quantity:u32},Withdraw {chest:u64,item:ItemId,quantity:u32},
+    Loot {id:u64},Rest {sleeping:bool},Respawn,Ignite {at:Pos},
+    Pour {at:Pos,litres:u32},Rain {millimetres:u16},Teleport {at:Pos},EditHeight {at:Pos,elevation_dm:i16},
+}
+impl Binary for Action {
+    fn encode(&self,out:&mut Vec<u8>) {
+        macro_rules! fields {($tag:expr,$($v:expr),*)=>{{$tag.encode(out);$($v.encode(out);)*}};}
+        match self {
+            Self::Move{dx,dy}=>fields!(0u8,dx,dy),Self::Gather{at,item,quantity}=>fields!(1u8,at,item,quantity),
+            Self::Craft{recipe,batches}=>fields!(2u8,recipe,batches),Self::CancelCraft{slot}=>fields!(3u8,slot),
+            Self::Buy{town,item,quantity}=>fields!(4u8,town,item,quantity),Self::Sell{town,item,quantity}=>fields!(5u8,town,item,quantity),
+            Self::Eat{item}=>fields!(6u8,item),Self::Equip{item}=>fields!(7u8,item),Self::Attack=>8u8.encode(out),Self::Dodge=>9u8.encode(out),
+            Self::Fire{target}=>fields!(10u8,target),Self::Build{kind,at}=>fields!(11u8,kind,at),Self::ToggleGate{id}=>fields!(12u8,id),
+            Self::RepairRoad{road}=>fields!(13u8,road),Self::CleanWater{at}=>fields!(14u8,at),Self::Accept{contract}=>fields!(15u8,contract),
+            Self::Claim{contract}=>fields!(16u8,contract),Self::Abandon{contract}=>fields!(17u8,contract),
+            Self::Deposit{chest,item,quantity}=>fields!(18u8,chest,item,quantity),Self::Withdraw{chest,item,quantity}=>fields!(19u8,chest,item,quantity),
+            Self::Loot{id}=>fields!(20u8,id),Self::Rest{sleeping}=>fields!(21u8,sleeping),Self::Respawn=>22u8.encode(out),
+            Self::Ignite{at}=>fields!(23u8,at),Self::Pour{at,litres}=>fields!(24u8,at,litres),Self::Rain{millimetres}=>fields!(25u8,millimetres),
+            Self::Teleport{at}=>fields!(26u8,at),Self::EditHeight{at,elevation_dm}=>fields!(27u8,at,elevation_dm),
+        }
+    }
+    fn decode(r:&mut Reader<'_>)->Result<Self> {
+        Ok(match u8::decode(r)? {
+            0=>Self::Move{dx:i8::decode(r)?,dy:i8::decode(r)?},1=>Self::Gather{at:Pos::decode(r)?,item:Option::decode(r)?,quantity:u32::decode(r)?},
+            2=>Self::Craft{recipe:u16::decode(r)?,batches:u32::decode(r)?},3=>Self::CancelCraft{slot:u16::decode(r)?},
+            4=>Self::Buy{town:u16::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},5=>Self::Sell{town:u16::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},
+            6=>Self::Eat{item:u16::decode(r)?},7=>Self::Equip{item:u16::decode(r)?},8=>Self::Attack,9=>Self::Dodge,10=>Self::Fire{target:Pos::decode(r)?},
+            11=>Self::Build{kind:BuildKind::decode(r)?,at:Pos::decode(r)?},12=>Self::ToggleGate{id:u64::decode(r)?},13=>Self::RepairRoad{road:u16::decode(r)?},14=>Self::CleanWater{at:Pos::decode(r)?},
+            15=>Self::Accept{contract:u64::decode(r)?},16=>Self::Claim{contract:u64::decode(r)?},17=>Self::Abandon{contract:u64::decode(r)?},
+            18=>Self::Deposit{chest:u64::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},19=>Self::Withdraw{chest:u64::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},
+            20=>Self::Loot{id:u64::decode(r)?},21=>Self::Rest{sleeping:bool::decode(r)?},22=>Self::Respawn,23=>Self::Ignite{at:Pos::decode(r)?},
+            24=>Self::Pour{at:Pos::decode(r)?,litres:u32::decode(r)?},25=>Self::Rain{millimetres:u16::decode(r)?},26=>Self::Teleport{at:Pos::decode(r)?},27=>Self::EditHeight{at:Pos::decode(r)?,elevation_dm:i16::decode(r)?},
+            _=>return Err(Error::invalid("unknown command tag")),
+        })
+    }
+}
+#[derive(Debug,Clone,PartialEq,Eq)]
+pub struct RecordedAction {pub tick:u64,pub sequence:u64,pub action:Action}
+crate::binary_struct!(RecordedAction {tick,sequence,action});

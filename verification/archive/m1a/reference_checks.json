@@ -1,0 +1,31 @@
+{
+  "scope": "Independent Python reference algorithms, NOT native Rust validation",
+  "rust_compilation": "not_run_no_toolchain",
+  "rust_tests": "not_run_no_toolchain",
+  "seed": "0x4c505732",
+  "checks": [
+    {
+      "name": "reference_flux_uint32_bounds_and_mass",
+      "cases": 200,
+      "steps": 4000,
+      "status": "passed"
+    },
+    {
+      "name": "reference_canal_120_hold_600_release_ticks",
+      "status": "passed",
+      "initial_litres": 160000,
+      "final_litres": 160000,
+      "downstream_litres": 4760
+    },
+    {
+      "name": "reference_priority_flood_vs_independent_minimax_oracle",
+      "cases": 200,
+      "status": "passed",
+      "checks": [
+        "spill_elevations",
+        "acyclic_parent_paths",
+        "boundary_runoff_conservation"
+      ]
+    }
+  ]
+}

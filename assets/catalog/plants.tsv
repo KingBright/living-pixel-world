@@ -1,0 +1,25 @@
+# key	name	habitats	min_temp_dc	max_temp_dc	moisture_permille	growth_g_day	fire_resistance	harvest	mature_g	form
+oak	Oak	forest	-100	350	220	4000	180	log	900000	tree
+birch	Birch	forest,taiga	-180	280	180	3500	140	log	400000	tree
+pine	Pine	taiga,alpine	-250	260	100	2500	90	log	500000	tree
+spruce	Spruce	taiga	-280	230	180	2600	70	log	500000	tree
+willow	Willow	wetland	-100	300	500	6000	50	log	300000	tree
+poplar	Poplar	grassland,forest	-120	340	240	4800	80	log	450000	tree
+juniper	Juniper	alpine,tundra	-220	200	60	800	190	stick	30000	shrub
+heather	Heather	tundra,taiga	-200	220	80	650	160	fiber	15000	shrub
+sage	Sage	desert,grassland	-50	450	25	500	220	herb	8000	herb
+cactus	Cactus	desert	10	500	8	200	250	fiber	50000	succulent
+reed	Reed	wetland	-80	350	650	2500	60	reed	20000	grass
+sedge	Sedge	wetland,tundra	-230	220	400	1400	100	fiber	12000	grass
+meadow_grass	Meadow grass	grassland,forest	-100	350	160	3000	100	hay	20000	grass
+alpine_grass	Alpine grass	alpine,tundra	-260	160	80	900	180	hay	10000	grass
+wheat	Wheat	grassland	20	330	300	3500	40	wheat	18000	crop
+barley	Barley	grassland,taiga	-30	280	200	3000	80	barley	16000	crop
+oats	Oats	grassland,forest	-50	270	350	2900	60	oats	15000	crop
+flax	Flax	grassland	30	300	300	2200	40	flax	14000	crop
+apple_tree	Apple tree	forest,grassland	-70	320	300	2800	60	apple	280000	orchard
+berry_bush	Berry bush	forest,taiga	-150	280	350	1800	80	berry	18000	shrub
+thyme	Thyme	grassland,desert	-20	370	80	700	170	herb	5000	herb
+yarrow	Yarrow	grassland,alpine	-120	300	160	850	140	herb	6000	herb
+chanterelle	Chanterelle	forest	20	230	700	900	10	mushroom	3000	fungus
+morel	Morel	forest,wetland	10	260	650	1000	30	mushroom	4000	fungus

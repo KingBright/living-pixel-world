@@ -1,0 +1,59 @@
+{
+  "scope": "File, manifest and provenance checks only; no Rust parser or compiler was used",
+  "status": "passed",
+  "workspace_crates": [
+    "hydrology",
+    "sim_core",
+    "simulation",
+    "world_headless",
+    "world_model",
+    "worldgen"
+  ],
+  "local_dependency_edges": {
+    "sim_core": [],
+    "world_model": [
+      "sim_core"
+    ],
+    "worldgen": [
+      "sim_core",
+      "world_model"
+    ],
+    "world_headless": [
+      "sim_core",
+      "world_model",
+      "worldgen",
+      "simulation"
+    ],
+    "hydrology": [
+      "world_model"
+    ],
+    "simulation": [
+      "sim_core",
+      "world_model",
+      "worldgen",
+      "hydrology"
+    ]
+  },
+  "rust_files": 10,
+  "test_declarations": 37,
+  "tests_by_file": {
+    "crates/hydrology/src/lib.rs": 5,
+    "crates/sim_core/src/lib.rs": 6,
+    "crates/simulation/src/journal.rs": 0,
+    "crates/simulation/src/lib.rs": 0,
+    "crates/simulation/tests/scenarios.rs": 10,
+    "crates/world_headless/src/main.rs": 0,
+    "crates/world_headless/src/pixels.rs": 2,
+    "crates/world_model/src/lib.rs": 5,
+    "crates/worldgen/src/drainage.rs": 4,
+    "crates/worldgen/src/lib.rs": 5
+  },
+  "baseline_design_preserved": true,
+  "dependency_cycle_check": "passed",
+  "non_rust_runtime_sources": [],
+  "workflow_yaml": "parsed_base_loader",
+  "native_build": "not_run",
+  "native_tests": "not_run",
+  "rustfmt": "not_run",
+  "clippy": "not_run"
+}

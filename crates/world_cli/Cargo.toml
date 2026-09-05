@@ -1,0 +1,13 @@
+[package]
+name = "world_cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+world_runtime = { path = "../world_runtime" }
+world_view = { path = "../world_view" }
+
+[lints]
+workspace = true

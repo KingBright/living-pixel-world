@@ -1,0 +1,362 @@
+{
+  "candidate": "0.3.0",
+  "date": "2026-09-05",
+  "toolchain_found": {
+    "rustc": null,
+    "cargo": null,
+    "rustfmt": null,
+    "rustup": null
+  },
+  "rust_compilation": "not_run",
+  "rust_tests": "not_run",
+  "native_launch": "not_run",
+  "ci": "not_run",
+  "checks": {
+    "manifest_files": 11,
+    "root_packages": 9,
+    "root_registry_dependencies": 0,
+    "native_transitive_lock_resolved": false,
+    "rust_source_files": 32,
+    "rust_source_lines": 5171,
+    "test_declarations": 66,
+    "unimplemented_macro_occurrences": 0,
+    "lexical_delimiter_check": "balanced",
+    "content_counts": {
+      "plants": 24,
+      "anchors": 10,
+      "animals": 13,
+      "recipes": 54,
+      "items": 80
+    },
+    "graph_unreachable_items": [],
+    "recipe_mass_checks": [
+      {
+        "recipe": "mill_flour",
+        "input_g": 1000,
+        "output_g": 900,
+        "loss_g": 100
+      },
+      {
+        "recipe": "bake_bread",
+        "input_g": 3900,
+        "output_g": 1400,
+        "loss_g": 2500
+      },
+      {
+        "recipe": "brew_beer",
+        "input_g": 6000,
+        "output_g": 5000,
+        "loss_g": 1000
+      },
+      {
+        "recipe": "preserve_fruit",
+        "input_g": 3300,
+        "output_g": 800,
+        "loss_g": 2500
+      },
+      {
+        "recipe": "ferment_wine",
+        "input_g": 4000,
+        "output_g": 3000,
+        "loss_g": 1000
+      },
+      {
+        "recipe": "make_vinegar",
+        "input_g": 1000,
+        "output_g": 1000,
+        "loss_g": 0
+      },
+      {
+        "recipe": "make_cheese",
+        "input_g": 5000,
+        "output_g": 750,
+        "loss_g": 4250
+      },
+      {
+        "recipe": "cook_meat",
+        "input_g": 3000,
+        "output_g": 750,
+        "loss_g": 2250
+      },
+      {
+        "recipe": "dry_fish",
+        "input_g": 3000,
+        "output_g": 1500,
+        "loss_g": 1500
+      },
+      {
+        "recipe": "compound_medicine",
+        "input_g": 1900,
+        "output_g": 300,
+        "loss_g": 1600
+      },
+      {
+        "recipe": "rett_flax",
+        "input_g": 3000,
+        "output_g": 1500,
+        "loss_g": 1500
+      },
+      {
+        "recipe": "spin_fiber",
+        "input_g": 1000,
+        "output_g": 800,
+        "loss_g": 200
+      },
+      {
+        "recipe": "spin_wool",
+        "input_g": 1000,
+        "output_g": 800,
+        "loss_g": 200
+      },
+      {
+        "recipe": "weave_cloth",
+        "input_g": 1600,
+        "output_g": 1400,
+        "loss_g": 200
+      },
+      {
+        "recipe": "sew_clothes",
+        "input_g": 1800,
+        "output_g": 1300,
+        "loss_g": 500
+      },
+      {
+        "recipe": "saw_planks",
+        "input_g": 10000,
+        "output_g": 9000,
+        "loss_g": 1000
+      },
+      {
+        "recipe": "split_firewood",
+        "input_g": 10000,
+        "output_g": 9000,
+        "loss_g": 1000
+      },
+      {
+        "recipe": "burn_charcoal",
+        "input_g": 20000,
+        "output_g": 8000,
+        "loss_g": 12000
+      },
+      {
+        "recipe": "fire_bricks",
+        "input_g": 7000,
+        "output_g": 4000,
+        "loss_g": 3000
+      },
+      {
+        "recipe": "fire_pottery",
+        "input_g": 4000,
+        "output_g": 1400,
+        "loss_g": 2600
+      },
+      {
+        "recipe": "burn_lime",
+        "input_g": 6000,
+        "output_g": 2000,
+        "loss_g": 4000
+      },
+      {
+        "recipe": "smelt_iron",
+        "input_g": 8000,
+        "output_g": 2000,
+        "loss_g": 6000
+      },
+      {
+        "recipe": "smelt_copper",
+        "input_g": 8000,
+        "output_g": 2000,
+        "loss_g": 6000
+      },
+      {
+        "recipe": "alloy_bronze",
+        "input_g": 6000,
+        "output_g": 2000,
+        "loss_g": 4000
+      },
+      {
+        "recipe": "forge_nails",
+        "input_g": 3000,
+        "output_g": 800,
+        "loss_g": 2200
+      },
+      {
+        "recipe": "forge_knife",
+        "input_g": 3500,
+        "output_g": 600,
+        "loss_g": 2900
+      },
+      {
+        "recipe": "forge_axe",
+        "input_g": 5000,
+        "output_g": 1600,
+        "loss_g": 3400
+      },
+      {
+        "recipe": "forge_pickaxe",
+        "input_g": 6000,
+        "output_g": 2500,
+        "loss_g": 3500
+      },
+      {
+        "recipe": "forge_sword",
+        "input_g": 4800,
+        "output_g": 1300,
+        "loss_g": 3500
+      },
+      {
+        "recipe": "make_spear",
+        "input_g": 2500,
+        "output_g": 1700,
+        "loss_g": 800
+      },
+      {
+        "recipe": "make_shield",
+        "input_g": 7000,
+        "output_g": 4000,
+        "loss_g": 3000
+      },
+      {
+        "recipe": "make_bow",
+        "input_g": 3800,
+        "output_g": 1000,
+        "loss_g": 2800
+      },
+      {
+        "recipe": "make_arrows",
+        "input_g": 2000,
+        "output_g": 960,
+        "loss_g": 1040
+      },
+      {
+        "recipe": "twist_rope",
+        "input_g": 1500,
+        "output_g": 1000,
+        "loss_g": 500
+      },
+      {
+        "recipe": "weave_net",
+        "input_g": 2400,
+        "output_g": 1800,
+        "loss_g": 600
+      },
+      {
+        "recipe": "build_boat",
+        "input_g": 51000,
+        "output_g": 40000,
+        "loss_g": 11000
+      },
+      {
+        "recipe": "build_cart",
+        "input_g": 30000,
+        "output_g": 25000,
+        "loss_g": 5000
+      },
+      {
+        "recipe": "build_barrel",
+        "input_g": 10000,
+        "output_g": 8000,
+        "loss_g": 2000
+      },
+      {
+        "recipe": "make_torch",
+        "input_g": 1500,
+        "output_g": 1200,
+        "loss_g": 300
+      },
+      {
+        "recipe": "smelt_glass",
+        "input_g": 6000,
+        "output_g": 1600,
+        "loss_g": 4400
+      },
+      {
+        "recipe": "build_crate",
+        "input_g": 6200,
+        "output_g": 5000,
+        "loss_g": 1200
+      },
+      {
+        "recipe": "build_chair",
+        "input_g": 6200,
+        "output_g": 4000,
+        "loss_g": 2200
+      },
+      {
+        "recipe": "build_table",
+        "input_g": 12400,
+        "output_g": 9000,
+        "loss_g": 3400
+      },
+      {
+        "recipe": "make_lantern",
+        "input_g": 2300,
+        "output_g": 1200,
+        "loss_g": 1100
+      },
+      {
+        "recipe": "press_oil",
+        "input_g": 1000,
+        "output_g": 500,
+        "loss_g": 500
+      },
+      {
+        "recipe": "compost_scraps",
+        "input_g": 3500,
+        "output_g": 2000,
+        "loss_g": 1500
+      },
+      {
+        "recipe": "save_seed",
+        "input_g": 1000,
+        "output_g": 800,
+        "loss_g": 200
+      },
+      {
+        "recipe": "process_reed",
+        "input_g": 2000,
+        "output_g": 1500,
+        "loss_g": 500
+      },
+      {
+        "recipe": "make_dye",
+        "input_g": 1400,
+        "output_g": 300,
+        "loss_g": 1100
+      },
+      {
+        "recipe": "tan_fur",
+        "input_g": 3800,
+        "output_g": 1600,
+        "loss_g": 2200
+      },
+      {
+        "recipe": "render_tallow",
+        "input_g": 4000,
+        "output_g": 2150,
+        "loss_g": 1850
+      },
+      {
+        "recipe": "thresh_grain",
+        "input_g": 3000,
+        "output_g": 2500,
+        "loss_g": 500
+      },
+      {
+        "recipe": "bundle_sticks",
+        "input_g": 4000,
+        "output_g": 2000,
+        "loss_g": 2000
+      },
+      {
+        "recipe": "mill_oats",
+        "input_g": 1000,
+        "output_g": 900,
+        "loss_g": 100
+      }
+    ],
+    "source_graph_scope": "abstract dependency graph only; no biome, tool, station, time, yield or ecological sustainability simulation"
+  },
+  "errors": [],
+  "scope_warning": "File, TOML, reference, data graph and lexical delimiter checks only. This is not a Rust compiler, test runner or semantic verifier."
+}

@@ -1,0 +1,11 @@
+# key	title	objective	item	quantity	prerequisite_index_plus_one	reward	description
+first_fire	A light in the valley	deliver	torch	1	0	25	Bring a working torch to the river market.
+daily_bread	Bread before promises	deliver	bread	6	1	80	Supply real bread for the town stores.
+healing_hands	The healers request	deliver	medicine	3	2	100	Deliver medicine produced from local herbs.
+broken_crossing	The broken crossing	repair	plank	4	3	120	Repair the damaged trade bridge.
+headwaters	Follow the headwaters	visit	water	1	4	80	Visit the upstream survey marker.
+clear_water	Water worth drinking	clean	water	1	5	150	Reduce pollution at the marked river cell.
+winter_coats	Before the first frost	deliver	clothes	4	6	150	Place winter clothing into village stock.
+predator_pressure	A dangerous neighbor	hunt	fur	1	7	100	Resolve the marked predator threat, then verify the pasture is safe.
+common_ground	The council listens	relationship	bread	1	8	150	Earn the councils trust through contracts and trade.
+open_roads	A valley connected	network	rope	1	9	250	Restore every route and deliver the final pledge.

@@ -1,0 +1,106 @@
+[
+  {
+    "path": ".github/workflows/ci.yml",
+    "change": "added"
+  },
+  {
+    "path": ".gitignore",
+    "change": "modified"
+  },
+  {
+    "path": "AGENTS.md",
+    "change": "added"
+  },
+  {
+    "path": "Cargo.lock",
+    "change": "added"
+  },
+  {
+    "path": "Cargo.toml",
+    "change": "modified"
+  },
+  {
+    "path": "README.md",
+    "change": "modified"
+  },
+  {
+    "path": "crates/hydrology/Cargo.toml",
+    "change": "added"
+  },
+  {
+    "path": "crates/hydrology/src/lib.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/sim_core/src/lib.rs",
+    "change": "modified"
+  },
+  {
+    "path": "crates/simulation/Cargo.toml",
+    "change": "added"
+  },
+  {
+    "path": "crates/simulation/src/journal.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/simulation/src/lib.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/simulation/tests/scenarios.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/world_headless/Cargo.toml",
+    "change": "modified"
+  },
+  {
+    "path": "crates/world_headless/src/main.rs",
+    "change": "modified"
+  },
+  {
+    "path": "crates/world_headless/src/pixels.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/world_model/src/lib.rs",
+    "change": "modified"
+  },
+  {
+    "path": "crates/worldgen/src/drainage.rs",
+    "change": "added"
+  },
+  {
+    "path": "crates/worldgen/src/lib.rs",
+    "change": "modified"
+  },
+  {
+    "path": "docs/IMPLEMENTATION_PLAN.zh-CN.md",
+    "change": "added"
+  },
+  {
+    "path": "docs/PROVENANCE.md",
+    "change": "added"
+  },
+  {
+    "path": "docs/REQUIREMENTS.zh-CN.md",
+    "change": "added"
+  },
+  {
+    "path": "docs/VALIDATION.md",
+    "change": "added"
+  },
+  {
+    "path": "rust-toolchain.toml",
+    "change": "added"
+  },
+  {
+    "path": "verification/reference_checks.json",
+    "change": "added"
+  },
+  {
+    "path": "verification/static_checks.json",
+    "change": "added"
+  }
+]

@@ -1,0 +1,102 @@
+//! Line-oriented developer/agent protocol. Query responses are JSON; mutations share Action.
+use crate::{Action,BuildKind,Game,Pos,Error,Result};
+
+#[derive(Debug,Clone)]
+pub enum Request {Action(Action),Advance(u64),Query(Vec<String>),Save(String),Load(String),Checkpoint(String),Render(String),Replay(String),Verify,Assert(String)}
+fn number<T:std::str::FromStr>(s:&str)->Result<T> {s.parse().map_err(|_|Error::invalid(format!("invalid number: {s}")))}
+fn arguments(line:&str)->Result<Vec<String>> {
+    let mut out=Vec::new();let mut word=String::new();let mut quote=false;let mut escape=false;
+    for c in line.chars() {
+        if escape {word.push(c);escape=false;continue;}
+        if c=='\\'&&quote {escape=true;continue;}
+        if c=='"' {quote=!quote;continue;}
+        if c=='#'&&!quote {break;}
+        if c.is_whitespace()&&!quote {if !word.is_empty(){out.push(std::mem::take(&mut word));}}else{word.push(c);}
+    }
+    if quote||escape {return Err(Error::invalid("unterminated quoted argument"));}
+    if !word.is_empty() {out.push(word);}Ok(out)
+}
+pub fn parse(game:&Game,line:&str)->Result<Option<Request>> {
+    let args=arguments(line)?;if args.is_empty(){return Ok(None);}
+    let v:Vec<&str>=args.iter().map(String::as_str).collect();
+    let request=match v.as_slice() {
+        ["move",x,y]=>Request::Action(Action::Move{dx:number(x)?,dy:number(y)?}),
+        ["gather"]=>Request::Action(Action::Gather{at:game.player.position.tile(),item:None,quantity:1}),
+        ["gather",item,n]=>Request::Action(Action::Gather{at:game.player.position.tile(),item:Some(game.catalog.item_id(item)?),quantity:number(n)?}),
+        ["gather",item,n,x,y]=>Request::Action(Action::Gather{at:Pos::new(number(x)?,number(y)?),item:Some(game.catalog.item_id(item)?),quantity:number(n)?}),
+        ["craft",recipe,n]=>Request::Action(Action::Craft{recipe:game.catalog.recipe_id(recipe)?,batches:number(n)?}),
+        ["cancel",slot]=>Request::Action(Action::CancelCraft{slot:number(slot)?}),
+        ["buy",town,item,n]=>Request::Action(Action::Buy{town:number(town)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
+        ["sell",town,item,n]=>Request::Action(Action::Sell{town:number(town)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
+        ["eat",item]=>Request::Action(Action::Eat{item:game.catalog.item_id(item)?}),
+        ["equip",item]=>Request::Action(Action::Equip{item:game.catalog.item_id(item)?}),
+        ["attack"]=>Request::Action(Action::Attack),["dodge"]=>Request::Action(Action::Dodge),
+        ["shoot",x,y]=>Request::Action(Action::Fire{target:Pos::new(number(x)?,number(y)?)}),
+        ["build",kind,x,y]=>{
+            let kind=match *kind {"campfire"=>BuildKind::Campfire,"gate"=>BuildKind::Gate,"bridge"=>BuildKind::Bridge,"wall"=>BuildKind::Wall,"farm"=>BuildKind::Farm,"well"=>BuildKind::Well,"chest"=>BuildKind::Chest,_=>return Err(Error::invalid("unknown building type"))};
+            Request::Action(Action::Build{kind,at:Pos::new(number(x)?,number(y)?)})
+        }
+        ["gate",id]=>Request::Action(Action::ToggleGate{id:number(id)?}),["repair",road]=>Request::Action(Action::RepairRoad{road:number(road)?}),
+        ["clean",x,y]=>Request::Action(Action::CleanWater{at:Pos::new(number(x)?,number(y)?)}),
+        ["accept",id]=>Request::Action(Action::Accept{contract:number(id)?}),["claim",id]=>Request::Action(Action::Claim{contract:number(id)?}),["abandon",id]=>Request::Action(Action::Abandon{contract:number(id)?}),
+        ["deposit",chest,item,n]=>Request::Action(Action::Deposit{chest:number(chest)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
+        ["withdraw",chest,item,n]=>Request::Action(Action::Withdraw{chest:number(chest)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
+        ["loot",id]=>Request::Action(Action::Loot{id:number(id)?}),["rest"]=>Request::Action(Action::Rest{sleeping:true}),["wake"]=>Request::Action(Action::Rest{sleeping:false}),["respawn"]=>Request::Action(Action::Respawn),
+        ["ignite",x,y]=>Request::Action(Action::Ignite{at:Pos::new(number(x)?,number(y)?)}),
+        ["pour",x,y,n]=>Request::Action(Action::Pour{at:Pos::new(number(x)?,number(y)?),litres:number(n)?}),
+        ["rain",n]=>Request::Action(Action::Rain{millimetres:number(n)?}),
+        ["teleport","town",id]=>{
+            let i:usize=number(id)?;let s=game.economy.settlements.get(i).ok_or_else(||Error::invalid("unknown town"))?;Request::Action(Action::Teleport{at:s.center})
+        }
+        ["teleport","quest",id]=>{
+            let q=game.quests.find(number(id)?).ok_or_else(||Error::invalid("unknown contract"))?;Request::Action(Action::Teleport{at:q.target})
+        }
+        ["teleport",x,y]=>Request::Action(Action::Teleport{at:Pos::new(number(x)?,number(y)?)}),
+        ["height",x,y,e]=>Request::Action(Action::EditHeight{at:Pos::new(number(x)?,number(y)?),elevation_dm:number(e)?}),
+        ["ticks",n]=>Request::Advance(number(n)?),
+        ["wait",minutes]=>Request::Advance(number::<u64>(minutes)?.checked_mul(crate::types::TICKS_PER_MINUTE).ok_or_else(||Error::invalid("time overflow"))?),
+        ["save",path]=>Request::Save((*path).into()),["load",path]=>Request::Load((*path).into()),["checkpoint",path]=>Request::Checkpoint((*path).into()),
+        ["render",path]=>Request::Render((*path).into()),["record",path]=>Request::Replay((*path).into()),
+        ["verify"]=>Request::Verify,["assert",condition]=>Request::Assert((*condition).into()),
+        ["status"]|["inventory"]|["recipes"]|["quests"]|["people"]|["buildings"]|["roads"]|["help"]|["events"]=>Request::Query(args.clone()),
+        ["talk",_]|["market",_]|["inspect",_,_]=>Request::Query(args.clone()),
+        _=>return Err(Error::invalid("unknown command or wrong argument count; use help")),
+    };
+    Ok(Some(request))
+}
+pub fn quote(text:&str)->String {
+    let mut out=String::from("\"");
+    for c in text.chars() {match c {'"'=>out.push_str("\\\""),'\\'=>out.push_str("\\\\"),'\n'=>out.push_str("\\n"),'\r'=>out.push_str("\\r"),'\t'=>out.push_str("\\t"),c if c<' '=>out.push_str(&format!("\\u{:04x}",c as u32)),c=>out.push(c)}}
+    out.push('"');out
+}
+pub fn status(game:&Game)->String {
+    let p=game.player.position.tile();
+    format!("{{\"tick\":{},\"day\":{},\"minute_of_day\":{},\"season\":{},\"player\":{{\"x\":{},\"y\":{},\"hp\":{},\"stamina\":{},\"hunger\":{},\"coins\":{}}},\"npc_alive\":{},\"animals\":{},\"active_chunks\":{},\"water_l\":{},\"water_residual_l\":{},\"coin_residual\":{},\"checksum\":\"{:016x}\"}}",
+        game.tick,game.day(),game.minute()%1440,quote(&format!("{}",game.season())),p.x,p.y,game.player.hp,game.player.stamina,game.player.hunger,game.player.coins,
+        game.society.people.iter().filter(|p|p.hp>0).count(),game.ecology.population(),game.stream.active.chunks().len(),game.atlas.total_water(),game.water.residual(game.atlas.total_water()),i128::from(game.coin_total())-i128::from(game.initial_coins),game.checksum())
+}
+pub fn query(game:&Game,args:&[String])->Result<String> {
+    let get=|i:usize|args.get(i).map(String::as_str).ok_or_else(||Error::invalid("missing query argument"));
+    Ok(match get(0)? {
+        "status"=>return Ok(status(game)),
+        "inventory"=>game.player.inventory.stacks.iter().map(|(&id,&n)|format!("{}: {} ({})",game.catalog.items[id as usize].key,n,game.catalog.items[id as usize].name)).collect::<Vec<_>>().join("\n"),
+        "recipes"=>game.catalog.recipes.iter().map(|r|format!("{} | {} | {} minutes | {}",r.key,r.station,r.minutes,r.inputs.iter().map(|&(i,n)|format!("{}:{}",game.catalog.items[i as usize].key,n)).collect::<Vec<_>>().join(","))).collect::<Vec<_>>().join("\n"),
+        "quests"=>game.quests.contracts.iter().map(|c|format!("{} {:?} {} | town {} | target {},{} | reward {}",c.id,c.status,c.title,c.town,c.target.x,c.target.y,c.reward)).collect::<Vec<_>>().join("\n"),
+        "people"=>game.society.people.iter().map(|p|format!("{} {} {} town={} hp={} at={},{}",p.id,p.name,p.occupation,p.settlement,p.hp,p.position.tile().x,p.position.tile().y)).collect::<Vec<_>>().join("\n"),
+        "talk"=>{let id=number(get(1)?)?;let person=game.society.person(id).ok_or_else(||Error::invalid("unknown person"))?;if !person.position.near(game.player.position,4){return Err(Error::invalid("person is out of speaking range"));}game.society.dialogue(id)?}
+        "market"=>{
+            let index:usize=number(get(1)?)?;let s=game.economy.settlements.get(index).ok_or_else(||Error::invalid("unknown market"))?;
+            format!("{} treasury={}\n{}",s.name,s.treasury,s.prices.iter().map(|(&id,&p)|format!("{} stock={} buy={} sell={}",game.catalog.items[id as usize].key,s.inventory.count(id),p,(u64::from(p)*4/5).max(1))).collect::<Vec<_>>().join("\n"))
+        }
+        "buildings"=>game.structures.values().map(|s|format!("{} {:?} {},{} open={} hp={}",s.id,s.kind,s.at.x,s.at.y,s.open,s.health)).collect::<Vec<_>>().join("\n"),
+        "roads"=>game.economy.roads.iter().enumerate().map(|(i,r)|format!("{}: {} -> {} condition={} bridge={:?}",i,r.from,r.to,r.condition,r.bridge_cell.map(|j|game.atlas.centre(j)))).collect::<Vec<_>>().join("\n"),
+        "events"=>game.events.iter().rev().take(20).map(|e|format!("{} {} {}",e.tick,e.kind,e.text)).collect::<Vec<_>>().join("\n"),
+        "inspect"=>{
+            let at=Pos::new(number(get(1)?)?,number(get(2)?)?);let i=game.atlas.index(at).ok_or_else(||Error::invalid("outside world"))?;let c=&game.atlas.cells[i];let t=game.stream.tile(&game.atlas,at);
+            format!("{},{} | {} | elevation={}dm depth={}mm soil={}L snow={}L ice={}L plants={}g pollutant={}g fire={} flags={}",at.x,at.y,c.habitat.code(),t.elevation_dm,t.water_mm,c.soil_l,c.snow_l,c.ice_l,c.plant_mass(),c.pollutant_g,c.fire,t.flags)
+        }
+        "help"=>HELP.into(),
+        _=>return Err(Error::invalid("unknown query")),
+    })
+}
+pub const HELP:&str="status | inventory | recipes | quests | people | roads | buildings | events\ninspect X Y | talk NPC_ID | market TOWN\nmove DX DY | ticks N | wait GAME_MINUTES | rest | wake\ngather [ITEM COUNT [X Y]] | craft RECIPE BATCHES | cancel SLOT\nbuy TOWN ITEM COUNT | sell TOWN ITEM COUNT | eat ITEM | equip ITEM\nattack | dodge | shoot X Y | ignite X Y | respawn\nbuild campfire|gate|bridge|wall|farm|well|chest X Y | gate ID | repair ROAD\nclean X Y | accept ID | claim ID | abandon ID | loot ID\ndeposit CHEST ITEM N | withdraw CHEST ITEM N\nsave PATH | load PATH | checkpoint PATH | render PATH | record PATH\nverify | assert water | assert coins | assert alive\nSandbox only: teleport X Y | teleport town ID | teleport quest ID | rain MM | pour X Y LITRES | height X Y DM";

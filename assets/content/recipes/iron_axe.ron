@@ -1,0 +1,13 @@
+(
+    id: "recipe.smith.iron_axe",
+    workplace: "building.smithy",
+    skill: "smithing",
+    duration_minutes: 190,
+    inputs: [
+        (item: "material.iron_billet", quantity: 1),
+        (item: "component.axe_handle", quantity: 1),
+        (item: "material.leather_strip", quantity: 2),
+        (item: "fuel.charcoal", quantity: 4),
+    ],
+    outputs: [(item: "item.tool.iron_axe", quantity: 1)],
+)

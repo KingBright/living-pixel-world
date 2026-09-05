@@ -1,0 +1,14 @@
+# key	name	habitats	diet	mass_g	food_g_day	birth_permille	hp	fear	product
+rabbit	Rabbit	grassland,forest	herbivore	2200	180	12	50	70	raw_meat
+deer	Deer	forest,grassland	herbivore	80000	1800	3	150	75	raw_meat
+boar	Wild boar	forest,wetland	omnivore	90000	2200	4	220	35	raw_meat
+wolf	Wolf	taiga,forest	carnivore	42000	1700	2	180	30	fur
+fox	Fox	forest,grassland	carnivore	7500	500	4	80	60	fur
+bear	Brown bear	forest,taiga	omnivore	220000	4500	1	350	20	fur
+sheep	Sheep	grassland,alpine	herbivore	65000	1200	4	120	85	wool
+goat	Goat	alpine,grassland	herbivore	55000	1100	4	130	65	milk
+cow	Cattle	grassland	herbivore	500000	6500	2	250	80	milk
+chicken	Chicken	grassland,forest	omnivore	2200	140	10	35	90	egg
+trout	Trout	wetland	aquatic	1800	120	12	35	95	fish
+perch	Perch	wetland,ocean	aquatic	1200	90	15	30	95	fish
+honey_bee	Honey bee colony	forest,grassland	herbivore	10000	400	1	30	90	honey

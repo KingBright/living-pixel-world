@@ -1,0 +1,89 @@
+name: Source candidate validation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned compiler
+        run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - name: Format temporary checkout and retain the review diff
+        shell: bash
+        run: |
+          cargo +1.85.1 fmt --all
+          git diff --output=rustfmt.patch
+      - name: Execute core tests
+        run: cargo +1.85.1 test --workspace --locked --offline
+      - name: Lint findings
+        run: cargo +1.85.1 clippy --workspace --all-targets --locked --offline
+      - name: Validate actual content
+        run: cargo +1.85.1 run --release --locked --offline -p world_cli -- content
+      - name: Integrated scenario
+        run: cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/smoke.lpw --size 1024 --radius 0
+      - name: Replay with final-state assertion
+        run: cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/smoke.lpwr
+      - name: Transaction and water scenarios
+        shell: bash
+        run: |
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/market.lpw --size 1024 --radius 0
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/hydrology.lpw --size 1024 --radius 0 --sandbox
+      - name: Retained fine-water regression
+        run: cargo +1.85.1 run --release --locked --offline -p world_headless -- check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-evidence-${{ matrix.os }}
+          path: |
+            rustfmt.patch
+            out/
+          if-no-files-found: warn
+  compare:
+    needs: core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: core-evidence-*
+          path: evidence
+      - name: Byte-compare canonical recordings
+        shell: bash
+        run: |
+          set -euo pipefail
+          for os in macos-latest windows-latest; do
+            for name in smoke market hydrology; do
+              cmp "evidence/core-evidence-ubuntu-latest/out/$name.lpwr" "evidence/core-evidence-$os/out/$name.lpwr"
+            done
+          done
+  native-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - name: Linux platform development libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev pkg-config
+      - name: Resolve native dependency graph for review
+        run: cargo +1.85.1 generate-lockfile --manifest-path apps/world_client/Cargo.toml
+      - name: Build native host without audio
+        run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml
+      - name: Build optional audio host
+        run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml --features audio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-lock-${{ matrix.os }}
+          path: apps/world_client/Cargo.lock
+          if-no-files-found: warn

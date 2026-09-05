@@ -1,0 +1,15 @@
+status
+buy 0 log 2
+sell 0 log 1
+craft split_firewood 1
+cancel 0
+assert coins
+verify
+accept 1000
+abandon 1000
+accept 1000
+claim 1000
+verify
+save out/market
+record out/market.lpwr
+status

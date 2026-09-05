@@ -1,0 +1,17 @@
+# Run from the repository root. These are real commands, not prerecorded results.
+status
+assert alive
+assert water
+assert coins
+accept 1000
+claim 1000
+buy 0 log 1
+craft split_firewood 1
+wait 16
+verify
+assert coins
+assert water
+save out/smoke
+record out/smoke.lpwr
+render out/smoke.bmp
+status

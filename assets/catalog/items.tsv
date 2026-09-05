@@ -1,0 +1,81 @@
+# key	name	mass_g	base_price	nutrition	perish_days	durability	group
+water	Fresh water	1000	1	0	0	0	water
+wheat	Wheat	1000	8	12	120	0	grain
+barley	Barley	1000	7	10	120	0	grain
+oats	Oats	1000	6	10	120	0	grain
+flour	Flour	900	12	8	45	0	food
+bread	Bread	700	18	45	4	0	food
+beer	Beer	1000	16	10	15	0	food
+straw	Straw	500	2	0	0	0	fiber
+hay	Hay	1000	3	0	90	0	feed
+apple	Apple	200	3	8	15	0	food
+berry	Berries	100	3	6	3	0	food
+preserve	Preserves	400	20	25	180	0	food
+wine	Wine	1000	30	12	180	0	food
+vinegar	Vinegar	1000	15	0	0	0	reagent
+milk	Milk	1000	10	22	2	0	food
+cheese	Cheese	250	20	30	25	0	food
+raw_meat	Raw meat	1000	15	10	2	0	raw_food
+cooked_meat	Cooked meat	750	25	55	3	0	food
+fish	Fish	1000	12	10	2	0	raw_food
+dried_fish	Dried fish	500	24	40	90	0	food
+egg	Egg	60	2	5	10	0	food
+honey	Honey	500	25	25	0	0	food
+salt	Salt	1000	18	0	0	0	reagent
+herb	Medicinal herb	100	8	0	7	0	herb
+medicine	Medicine	100	35	0	180	0	medicine
+flax	Flax	1000	8	0	0	0	fiber
+fiber	Plant fiber	500	6	0	0	0	fiber
+yarn	Yarn	400	12	0	0	0	fiber
+cloth	Cloth	700	28	0	0	0	fabric
+clothes	Clothes	650	55	0	0	150	armor
+wool	Wool	1000	12	0	0	0	fiber
+leather	Leather	800	20	0	0	0	fabric
+tallow	Tallow	500	8	0	0	0	fuel
+bone	Bone	400	4	0	0	0	mineral
+log	Timber log	10000	18	0	0	0	wood
+plank	Plank	3000	15	0	0	0	wood
+stick	Stick	500	2	0	0	0	wood
+charcoal	Charcoal	2000	20	0	0	0	fuel
+firewood	Firewood	2000	5	0	0	0	fuel
+clay	Clay	1000	4	0	0	0	mineral
+brick	Brick	800	8	0	0	0	building
+stone	Stone	2000	4	0	0	0	mineral
+lime	Lime	1000	10	0	0	0	reagent
+pottery	Pottery	700	16	0	0	0	container
+iron_ore	Iron ore	2000	10	0	0	0	ore
+copper_ore	Copper ore	2000	12	0	0	0	ore
+tin_ore	Tin ore	2000	15	0	0	0	ore
+iron	Iron ingot	1000	35	0	0	0	metal
+copper	Copper ingot	1000	40	0	0	0	metal
+bronze	Bronze ingot	1000	50	0	0	0	metal
+nail	Nails	100	8	0	0	0	hardware
+knife	Iron knife	300	40	0	0	180	weapon
+axe	Iron axe	1600	75	0	0	250	tool
+pickaxe	Pickaxe	2500	85	0	0	250	tool
+sword	Iron sword	1300	110	0	0	300	weapon
+spear	Spear	1700	65	0	0	180	weapon
+shield	Shield	4000	75	0	0	300	armor
+bow	Hunting bow	1000	55	0	0	200	weapon
+arrow	Arrow	80	3	0	0	1	ammo
+rope	Rope	1000	25	0	0	0	hardware
+net	Fishing net	1800	65	0	0	150	tool
+boat	River boat	40000	500	0	0	600	vehicle
+cart	Handcart	25000	300	0	0	400	vehicle
+barrel	Barrel	8000	90	0	0	0	container
+crate	Crate	5000	45	0	0	0	container
+chair	Chair	4000	50	0	0	0	furniture
+table	Table	9000	110	0	0	0	furniture
+torch	Torch	600	12	0	0	120	light
+lantern	Lantern	1200	80	0	0	600	light
+oil	Oil	500	12	0	60	0	fuel
+ash	Ash	1000	2	0	0	0	reagent
+compost	Compost	1000	3	0	0	0	fertilizer
+seed	Planting seed	100	3	0	0	0	seed
+coal	Coal	2000	10	0	0	0	fuel
+sand	Sand	1000	2	0	0	0	mineral
+glass	Glass	800	18	0	0	0	building
+dye	Dye	100	15	0	0	0	reagent
+fur	Fur pelt	600	25	0	0	0	fabric
+mushroom	Mushroom	100	4	6	3	0	food
+reed	Reed	500	3	0	0	0	fiber

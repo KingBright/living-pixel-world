@@ -1,0 +1,15 @@
+// Illustrative content record. The production content compiler will validate this schema.
+(
+    id: "flora.temperate_oak",
+    display_name: "温带栎树",
+    kind: Plant,
+    traits: (
+        min_temperature_c: -18.0,
+        max_temperature_c: 38.0,
+        preferred_moisture: 0.62,
+        shade_tolerance: 0.48,
+        mature_age_days: 4380,
+        seed_dispersal_m: 45,
+        fire_tolerance: 0.22,
+    ),
+)
