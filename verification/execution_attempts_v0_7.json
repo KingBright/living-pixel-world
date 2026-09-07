@@ -1,0 +1,72 @@
+{
+  "version": "0.7.0",
+  "phase": "consolidated validation after feature implementation",
+  "attempts": [
+    {
+      "attempted_at": "2026-09-07T16:23:16.804189+00:00",
+      "argv": [
+        "rustc",
+        "--version"
+      ],
+      "cwd": "project root",
+      "started": false,
+      "passed": false,
+      "exit_code": null,
+      "error": "[Errno 2] No such file or directory: 'rustc'"
+    },
+    {
+      "attempted_at": "2026-09-07T16:23:16.804767+00:00",
+      "argv": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "cwd": "project root",
+      "started": false,
+      "passed": false,
+      "exit_code": null,
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "attempted_at": "2026-09-07T16:23:16.804994+00:00",
+      "argv": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "cwd": "project root",
+      "started": false,
+      "passed": false,
+      "exit_code": null,
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "attempted_at": "2026-09-07T16:23:16.805137+00:00",
+      "argv": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml"
+      ],
+      "cwd": "project root",
+      "started": false,
+      "passed": false,
+      "exit_code": null,
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    }
+  ],
+  "rust_tests_executed": 0,
+  "native_started": false,
+  "official_installer_attempt": {
+    "url": "https://sh.rustup.rs",
+    "obtained": false,
+    "log": "curl: (6) Could not resolve host: sh.rustup.rs\n"
+  },
+  "alternate_execution_plugin_found": false,
+  "runtime_acceptance_passed": false
+}

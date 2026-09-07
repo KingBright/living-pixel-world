@@ -1,0 +1,11 @@
+# Run with --scenario dry-fields. These queries must never manufacture world state.
+status
+targets 12
+activity player
+guide
+offer work objective
+goals
+assert water
+assert coins
+save out/experience-queries
+record out/experience-queries.lpwr

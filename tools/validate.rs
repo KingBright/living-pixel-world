@@ -12,18 +12,31 @@ fn run()->std::io::Result<bool> {
         ("toolchain",vec!["--version"]),
         ("build",vec!["build","--workspace","--locked","--offline"]),
         ("tests",vec!["test","--workspace","--locked","--offline","--no-fail-fast"]),
+        ("release-tests",vec!["test","--release","--workspace","--locked","--offline","--no-fail-fast"]),
         ("lint",vec!["clippy","--workspace","--all-targets","--locked","--offline"]),
         ("format",vec!["fmt","--all","--","--check"]),
         ("bridge-outcomes",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/bridge-outcomes.lpw","--scenario","river-crossing","--size","1024","--radius","0"]),
         ("irrigation-outcomes",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/irrigation-outcomes.lpw","--scenario","dry-fields","--size","1024","--radius","0"]),
         ("bridge-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/bridge-outcomes.lpwr"]),
         ("irrigation-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/irrigation-outcomes.lpwr"]),
+        ("experience-queries",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/experience-queries.lpw","--scenario","dry-fields","--size","1024","--radius","0"]),
+        ("experience-query-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/experience-queries.lpwr"]),
+        ("experience-wait",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/experience-wait.lpw","--scenario","dry-fields","--size","1024","--radius","0"]),
+        ("experience-wait-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/experience-wait.lpwr"]),
     ];
-    if native {commands.extend([
-        ("native-lock",vec!["generate-lockfile","--manifest-path","apps/world_client/Cargo.toml"]),
+    if native {
+        if !PathBuf::from("apps/world_client/Cargo.lock").exists() {
+            commands.push(("native-lock-bootstrap",vec!["generate-lockfile","--manifest-path","apps/world_client/Cargo.toml"]));
+        }
+        commands.extend([
+        ("native-format",vec!["fmt","--manifest-path","apps/world_client/Cargo.toml","--","--check"]),
         ("native-build",vec!["build","--locked","--manifest-path","apps/world_client/Cargo.toml"]),
+        ("native-audio-build",vec!["build","--locked","--manifest-path","apps/world_client/Cargo.toml","--features","audio"]),
         ("native-smoke",vec!["run","--locked","--manifest-path","apps/world_client/Cargo.toml","--","--smoke","out/validation/native","--size","1024","--radius","0"]),
     ]);}
+    // Identity is evidence metadata, not a credential and not proof of a clean checkout.
+    let commit=Command::new("git").args(["rev-parse","HEAD"]).output().ok().filter(|o|o.status.success()).map(|o|String::from_utf8_lossy(&o.stdout).trim().to_owned());
+    fs::write(dir.join("environment.json"),format!("{{\"os\":{},\"arch\":{},\"git_commit\":{},\"runtime_version\":6,\"authoring_release\":\"0.7.0\"}}",quote(env::consts::OS),quote(env::consts::ARCH),commit.map_or("null".into(),|s|quote(&s))))?;
     let mut records=Vec::new();let mut all=true;
     for (name,args) in commands {
         let argv=args.iter().map(|x|quote(x)).collect::<Vec<_>>().join(",");eprintln!("Running {name}: cargo {}",args.join(" "));

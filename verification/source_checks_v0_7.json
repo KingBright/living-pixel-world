@@ -1,0 +1,103 @@
+{
+  "version": "0.7.0",
+  "checked_at": "2026-09-07T16:23:15.703107+00:00",
+  "base_commit": "83671415b067f72ce1c6ad32723baa727d2e68f2",
+  "kind": "file_lexical_and_source_correspondence_only",
+  "rust_compilation": false,
+  "rust_tests_executed": 0,
+  "rust_files": 64,
+  "rust_lines": 10028,
+  "test_declarations": 217,
+  "new_test_declarations": 48,
+  "lexical_scan": {
+    "library": "Pygments RustLexer",
+    "rust_grammar_or_type_check": false,
+    "errors": []
+  },
+  "toml": {
+    "files": [
+      "rustfmt.toml",
+      "rust-toolchain.toml",
+      "Cargo.lock",
+      "Cargo.toml",
+      "crates/world_cli/Cargo.toml",
+      "crates/worldgen/Cargo.toml",
+      "crates/world_view/Cargo.toml",
+      "crates/world_headless/Cargo.toml",
+      "crates/world_runtime/Cargo.toml",
+      "crates/sim_core/Cargo.toml",
+      "crates/world_model/Cargo.toml",
+      "crates/hydrology/Cargo.toml",
+      "crates/simulation/Cargo.toml",
+      "apps/world_client/Cargo.toml"
+    ],
+    "errors": []
+  },
+  "includes": {
+    "count": 13,
+    "errors": []
+  },
+  "unchanged_authoritative_sources": {
+    "crates/world_runtime/src/game.rs": true,
+    "crates/world_runtime/src/actions.rs": true,
+    "crates/world_runtime/src/codec.rs": true,
+    "crates/world_runtime/src/storage.rs": true,
+    "crates/world_runtime/src/economy.rs": true,
+    "crates/world_runtime/src/society.rs": true,
+    "crates/world_runtime/src/objectives.rs": true,
+    "crates/world_runtime/src/types.rs": true,
+    "crates/world_runtime/src/work_runtime.rs": true,
+    "crates/world_runtime/src/scenarios.rs": true
+  },
+  "preserved_requirements_catalog": {
+    "docs/DESIGN.md": true,
+    "docs/REQUIREMENTS.zh-CN.md": true,
+    "docs/CONTENT_SCHEMA.md": true,
+    "assets/catalog/recipes.tsv": true,
+    "assets/catalog/anchors.tsv": true,
+    "assets/catalog/items.tsv": true,
+    "assets/catalog/plants.tsv": true,
+    "assets/catalog/animals.tsv": true,
+    "assets/content/recipes/iron_axe.ron": true,
+    "assets/content/items/iron_axe.ron": true,
+    "assets/content/settlements/river_market_town.ron": true,
+    "assets/content/species/temperate_oak.ron": true
+  },
+  "runtime_version": 6,
+  "package_versions": {
+    "Cargo.toml": "0.7.0",
+    "apps/world_client/Cargo.toml": "0.7.0"
+  },
+  "guide_rows": {
+    "count": 11,
+    "five_columns": true,
+    "nonempty": true,
+    "unique_keys": true
+  },
+  "journey_no_gift_supplies": true,
+  "journey_keys": [
+    "schema",
+    "key",
+    "title",
+    "briefing",
+    "supplier",
+    "roads",
+    "road",
+    "focus",
+    "objective",
+    "stock_move",
+    "goal",
+    "goal"
+  ],
+  "guide_stage_branches_do_not_use_scenario_key": true,
+  "ci_yaml_parse": true,
+  "font_files": [],
+  "owned_nonrust_runtime_files": [],
+  "native_lock_exists": false,
+  "git_diff_check": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "passed_file_checks": true
+}

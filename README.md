@@ -1,103 +1,97 @@
-# Living Pixel World · 0.6 源码候选
+# Living Pixel World · 0.7 源码候选
 
-Rust 核心的俯视角像素开放世界 RPG。用不同可玩场景牵引正式游戏的可复用交互、施工、资源、经济和结果观察组件，而不是维护另一套 Demo 逻辑。
+Rust 核心的俯视角像素开放世界 RPG。通过不同场景牵引可复用组件，不维护一套脱离正式世界的 Demo 逻辑。
 
-**当前没有完成构建或运行验收。编写环境没有 rustc/cargo，执行门槛被阻塞。没有可执行发行版、通过的 Rust 测试或真实游戏截图。** 先阅读 [实现与验收状态](docs/SOURCE_STATUS.zh-CN.md)，不要把本 README 的操作说明当作已通过实机验证。
+**本轮先实施 0.7 功能，再集中检查。已写入代码并完成文件级检查；编译、Rust 测试、原生启动及玩法验收没有执行成功，也没有启动到编译器。当前环境没有 rustc/cargo，官方工具链获取因 DNS 解析失败未成功。** 本包不是经过实机验收的发行版。详见 [当前状态](docs/SOURCE_STATUS.zh-CN.md)、[证据与限制](docs/VALIDATION.md)。
 
-## 与 0.5 相比
+## 0.7 的使用变化
 
-施工、采集与买卖通过 `Game::interaction_preview` 解释当前条件，提交时重新校验。`offer` 与原生菜单使用同一查询，缺料、缺钱、缺工具、距离和冷却等原因不只存在于 UI。
+Q 切换附近目标，单击人物身体或地块选中；E 打开当前对象的操作面板，不再按隐含优先级直接交谈、拾取或开闸。目标使用稳定身份，消失后不会悄悄换成另一个对象。
 
-新增持久化目标观察器：工程完成、真实到货、灌溉设施实际转水、原有契约结算分别是不同事实。修好桥不代表货到了，湿润的土壤也不代表灌溉设施转过水。目标只观察，不人为兑现演出结果。
+角色活动由只读投影提供：工作、移动、交谈、休息、避险、等待条件等。玩家与 NPC 使用同一个分层像素身体与姿态采样器；步态依据观测位移而不是“工作意图”。绘制不推进工期、不生成物品、不扣工资。
 
-J 查看目标和契约，V 管理工程，G 采集，T 买卖。加入常驻操作和暂停提示。关键操作有中文提示，宿主从本机读取 CJK 字体；没有分发字体，也没有完成全内容翻译。模拟与游戏运行代码仍全部使用 Rust。
+F1 打开可选河谷手册，依据实际材料、工作单、货运、灌溉和目标证据提出下一步。Y 打开时间与有限等待。**菜单默认暂停**，可在 Y 中切换，或启动时指定 `--live-menus`。关闭菜单只解除菜单暂停，不解除手动暂停或失焦安全暂停。
 
-## 第一道门：真实构建与测试
+## 从完整工程启动
 
-在项目根目录，使用固定的 Rust 1.85.1 工具链执行：
-
-```sh
-cargo build --workspace --locked --offline
-cargo test --workspace --locked --offline --no-fail-fast
-cargo fmt --all
-cargo clippy --workspace --all-targets --locked --offline
-```
-
-这些命令在本次环境没有启动到 Rust 程序，实际阻塞记录见 [validation](docs/VALIDATION.md)。根工作区只使用本地依赖；原生宿主独立工作区仍依赖 minifb、可选 rodio，本次加入 fontdue 0.9.3。原生传递依赖锁文件必须在真实构建环境解析并审核，不伪造锁文件校验值。
-
-## 原生试玩入口
+在本仓库根目录使用 Rust 1.85.1。以下是待验证命令，不是本次运行成功记录。
 
 ```sh
-cargo run --release --manifest-path apps/world_client/Cargo.toml -- --new --scenario dry-fields --seed 42 --size 1024 --radius 0 --save saves/fields-v6
+cargo run --release --manifest-path apps/world_client/Cargo.toml -- --new --scenario assets/scenarios/river-journey.tsv --seed 42 --size 1024 --radius 0 --save saves/river-v7
 ```
 
-断桥场景改为 `--scenario river-crossing --save saves/river-v6`。场景使用小世界方便诊断；没有场景时默认世界仍为 8000 米。继续已有世界时去掉 `--new` 与 `--scenario`，保持 `--save` 路径。版本 5 存档不能由版本 6 直接读取，不要覆盖旧存档。
+新河谷配置没有赠送维修木板，需要通过真实购买、采集或生产筹备；完成工程后仍需观察真实面包运输和入库。20～30 分钟是这段体验的设计目标，尚未测量，也不保证自然条件下必定完成。NPC 联系人来自现有居民，没有额外生成剧情演员。
 
-| 操作 | 键位 |
+继续保存的世界，去掉 `--new` 和 `--scenario`，保留相同路径：
+
+```sh
+cargo run --release --manifest-path apps/world_client/Cargo.toml -- --save saves/river-v7
+```
+
+**0.7 软件版本仍使用版本 6 存档格式。** 没有修改权威状态字段或 Action 编码，不要求仅因升级表现层而新建世界。旧 0.6 存档的实际跨版本加载仍未运行验证，请保留备份。版本 5 存档仍不兼容，不能更改头部伪装迁移。读取后默认暂停、倍率归 1，旧等待和选中对象不会自动恢复。
+
+既有 `--scenario river-crossing` 和 `--scenario dry-fields` 继续有效，分别适合检查施工/物流和灌溉。没有场景参数时，默认 8000 米的普通世界仍保留。上面的 1024 米场景不是产品规模上限的新定义。
+
+## 键位
+
+| 功能 | 键位 |
 |---|---|
-| 按住移动 | WASD；菜单关闭且未暂停时生效 |
-| 附近交互、采集 | E、G |
-| 工程与目标日志 | V、J |
-| 市场、背包、制作 | T、I、C |
-| 菜单选择、提交、关闭 | 上下、Enter、Esc |
-| 暂停、单步、倍率 | P、N、等号/减号 |
-| 保存、读取、回放、截图 | F5、F9、F6、F12 |
+| 行走、闪避、近战 | WASD、Shift、空格 |
+| 选择对象、查看对象操作 | Q / 单击、E |
+| 可选手册、时间与等待 | F1、Y |
+| 工程、目标/契约/真实到货日志 | V、J |
+| 背包、制作、市场 | I、C、T |
+| 采集、物品使用、播种 | G、U、K |
+| 地图、帮助 | M、H |
+| 手动暂停、单步、模拟倍率 | P、N、等号/减号 |
+| 菜单选项、执行、关闭 | 上下、Enter、Esc |
+| 保存、读取、回放、当前帧截图 | F5、F9、F6、F12 |
 
-世界未暂停时自动运行，包括打开普通菜单时。切换应用会暂停，回来按 P 恢复；关闭游戏没有离线补算。鼠标点击不是寻路行走。
+标记目标只给方向和近似距离，不是点击寻路或自动移动。角色需要靠近才能执行有距离限制的操作。输入不会穿过手册、目标提示和等待面板触发背后的世界操作。
 
-中文提示默认仅在加载到支持中文的本地字体时启用。可传 `--font /path/to/local-font.ttc`，也可用 `--english`。没有字体时使用英文，不会下载字体。F12 保存当前实际帧缓冲，而非重新生成一帧无字体画面。
+### 世界时间
 
-## 观察结果与 Agent 接口
+正常运行时，即使玩家不操作，世界仍自动模拟。有限等待逐 tick 推进同一个 Game，可选择固定时间、指定工作单或目标。受伤、饥饿、附近威胁、火灾或危险天气会中断；相关工程阻塞也会说明原因。Esc 取消，保留已经经过的时间。等待不代表睡觉，不自动吃饭，不保证补货和天气变化。
+
+失焦、较长宿主停顿或过大的模拟积压会暂停，回来需要明确恢复；关闭游戏不离线补算。1～16 倍是模拟时间目标倍率，不是实测性能保证。宿主每帧最多请求 64 tick，过多积压会触发安全暂停。
+
+### 字体与语言
+
+关键操作、手册和时间原因支持中英表达，物品、名字、旧领域细节仍有英文。默认尝试读取本机 CJK 字体；可用 `--font /path/to/local-font.ttc`，无合适字体时回退英文，`--english` 强制英文。**不包含、不下载、不分发字体。** `--no-guide` 隐藏开局手册和简短提示，但 F1 仍能打开。
+
+## Agent 和无窗口入口
 
 ```sh
 cargo run --release --locked --offline -p world_cli -- shell --scenario dry-fields --size 1024 --radius 0
 ```
 
 ```text
-goals
+targets 12
+activity player
+guide
 offer work objective
 work objective
-until-goal work 20
-until-goal watering 30
+wait-work-safe latest 120
 goals
-assert goals
+wait-goal-safe watering 120
+assert water
 verify
-save out/fields-v6
-record out/fields-v6.lpwr
 ```
 
-`offer buy 0 bread 1` 或 `offer gather water 1` 只查询，不执行操作。`until-goal` 第二个数字是允许推进的游戏分钟上限；达不到就明确失败，世界保留已经推进的时间。CLI 等待输入时不自动推进时间。
+`target person:ID` 查看一个稳定身份，`activity ID` 查看指定 NPC，`wait-safe 5` 最多推进五游戏分钟。安全等待是同步、有限的当前操作，不是后台任务。中断返回失败及当前 tick；世界不会回滚。旧开发命令 `wait`、`ticks`、`until-goal` 保留原有语义，不自动获得安全中断能力。终端等待输入期间不会自行模拟。
 
-自然场景试验：
-
-```sh
-cargo run --release --locked --offline -p world_cli -- run examples/bridge-outcomes.lpw --scenario river-crossing --size 1024 --radius 0
-cargo run --release --locked --offline -p world_cli -- run examples/irrigation-outcomes.lpw --scenario dry-fields --size 1024 --radius 0
-```
-
-自然场景不冻结天气，也不保证一定调度面包货运。其成功与耗时仍待运行；失败应调研真实库存、采购资金、工人/天气、道路与在途货物，而不是跳过条件设置目标成功。
-
-## 运行证据工具
+## 集中验收入口
 
 ```sh
+cargo build --workspace --locked --offline
+cargo test --workspace --locked --offline --no-fail-fast
+cargo test --release --workspace --locked --offline --no-fail-fast
 rustc --edition=2024 tools/validate.rs -o lpw-validate
-./lpw-validate
-# 包含原生依赖和窗口，要求可用桌面或 Xvfb：
 ./lpw-validate --native
 ```
 
-工具要求新的 `out/validation` 目录，保留 stdout、stderr、退出码及每项报告，连续尝试每个门槛。格式不一致也会报失败；先审核 `cargo fmt --all` 的结果。第二次运行前自行归档旧证据，不会自动删掉旧报告。
+Windows 执行对应的 `.exe`。已有 `tools/validate.rs` 已扩展，而不是又新增一套验证管线。它记录实际进程状态、stdout/stderr、平台和提交；首次创建 `out/validation`，不会删除旧证据。原生运行需要桌面图形环境；Linux CI 使用 Xvfb。原生第三方锁文件仍未解析，首次真实解析必须审核并提交；已有锁文件不再自动重写。格式检查只检查，不修改测试中的源码。
 
-也可单独执行有限帧原生检查：
+[0.7 组件与体验边界](docs/V07_PLAYABLE_LOOP.zh-CN.md) · [集中验收矩阵](docs/ACCEPTANCE_V07.zh-CN.md) · [原始需求](docs/REQUIREMENTS.zh-CN.md)
 
-```sh
-cargo run --manifest-path apps/world_client/Cargo.toml -- --smoke out/native-v6 --size 1024 --radius 0
-```
-
-这会真正创建窗口，使用合成宿主输入调用原有操作，再写截图和报告。它不是玩家体验测试，也不注入物理键盘事件。没有运行时不会存在成功报告。本次未生成这些截图。
-
-## 架构与范围
-
-九个本地 crate 和一个独立原生客户端保持不变。新增模块职责见 [交互与结果设计](docs/INTERACTION_OUTCOMES.zh-CN.md)。之前的 [施工组件](docs/REUSABLE_WORK.zh-CN.md)、[人口与自治](docs/LIVING_SYSTEMS.zh-CN.md) 文档保留其历史版本标记。
-
-[原始需求](docs/REQUIREMENTS.zh-CN.md) 和 [完整设计](docs/DESIGN.md) 未缩减。所有新增能力目前是源码候选；首个正式可玩版本必须先完成构建、行为与窗口验收。GitHub 远端的部分上传状态未在本轮修复。
+没有新增引擎、第二玩法语言、全局事件总线或通用脚本 DSL。没有宣称完整骨骼美术、全部中文剧情、多路径政治主线、65 km 分层世界或长期生态平衡已经完成。**本轮没有写入 GitHub；本地提交和 bundle 不等于远端更新。**

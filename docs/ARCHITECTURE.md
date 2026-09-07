@@ -1,3 +1,11 @@
+# 0.7 projection and host boundary
+
+Game authority -> targets/activity/field_guide read-only projections -> world_view context/guide/actors -> native input emits existing Action or host WaitFor -> same Game command/tick APIs.
+
+SessionClock and BoundedWait live in the renderer-independent crate for CLI/native reuse, but are host-owned, non-serialized and non-authoritative. They do not add an offline simulation. Pose caches are presentation-only, bounded and discarded on world replacement. Full responsibilities and limits: V07_PLAYABLE_LOOP.zh-CN.md.
+
+---
+
 # Architecture and invariants
 
 ## One authority

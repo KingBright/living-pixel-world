@@ -1,3 +1,13 @@
+# 0.7 protocol additions
+
+Read-only: `targets [radius]` (max 64 m and 64 results), `target KIND:ID`, `target tile:X:Y`, `activity [player|NPC_ID]`, `guide`.
+
+Synchronous bounded control: `wait-safe MINUTES`, `wait-work-safe latest|ID MAX_MINUTES`, `wait-goal-safe KEY MAX_MINUTES`. Bounds 1..=1440 game minutes. These share BoundedWait with the native host and stop on relevant hazards/state/outcome. Failure retains elapsed world time. They never run asynchronously. Old `wait`, `ticks` and `until-goal` keep their existing developer-oriented behavior.
+
+Target keys are explicit typed IDs. Descriptive debug strings/groups are diagnostic, not a promised stable binary or JSON enum schema. A missing target does not resolve to another. Read-only guidance can query current world markets; it is not filtered NPC knowledge. None of these queries authorizes a subsequent action.
+
+---
+
 # v0.6 additions
 
 `offer ACTION` is a read-only JSON preview for buy/sell/gather/work/build/repair. The existing executable command syntax follows offer. Nested offer or arbitrary queries are rejected. Input lines are bounded to 16 KiB. `observed_tick`/`observed_sequence` do not authorize a later mutation.

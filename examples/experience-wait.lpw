@@ -1,0 +1,14 @@
+# Natural trial, not a guaranteed-success replay. The safety wait can stop on a real hazard.
+# --scenario dry-fields --size 1024 --radius 0
+work objective
+activity player
+wait-work-safe latest 120
+goals
+wait-goal-safe watering 120
+guide
+assert goal:work
+assert goal:watering
+assert water
+assert coins
+save out/experience-wait
+record out/experience-wait.lpwr

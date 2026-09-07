@@ -1,0 +1,12 @@
+# key | English title | Chinese title | English guidance | Chinese guidance (tab-separated)
+explore	Choose your next undertaking	选择接下来的生活	Use Q to cycle nearby targets, E to inspect their actions, F1 for this guide. The world runs independently of this guide.	Q 切换附近目标，E 查看操作，F1 查看指引。世界不依赖引导脚本运转。
+supplies	Prepare the materials	准备真实材料	Find a market with the missing stock. Buy what you need or use existing gathering and recipes. No supplies are granted by this guide.	寻找有货的市场，购买缺少的材料，也可以采集或制作。指引不会赠送物资。
+approach	Approach the worksite	前往工地	Follow the bearing marker and use M to inspect the map. The marker is a direction aid, not a pathfinding promise. Terrain can require a detour.	沿方向标前进，按 M 查看地图。标记只提供方向，不保证直线可通行，遇到地形阻挡需要绕行。
+ready	Choose how to do the work	选择施工方式	Inspect the live cost, then start. Work yourself or speak to an available local adult about employment. Money and materials are real.	查看实时成本后开工。可以亲自劳动，也可以联系当地可用的成年人雇工。资金和材料均来自真实库存。
+labor	Let the work progress	让劳动推进	Standing still at the site performs manual work. Y offers bounded waiting. Moving interrupts manual work; animations never determine progress.	在工地站定即可手工劳动。Y 可选择有限等待。移动会中断手工劳动，动画不决定工程进度。
+paused	Resume or change the plan	恢复或调整计划	The order retains its progress and escrow. Resume nearby, change the worker, or cancel and claim the refund. Earned wages are not refunded.	工程保留进度与托管。靠近后恢复、更换工人，或取消并领取退款。已经赚取的工资不退还。
+blocked	Read the current obstruction	查看当前阻塞原因	Resolve the observed condition rather than restarting the world. Worker sleep, danger, distance and capacity are different problems.	先处理当前条件，不必重开世界。工人休息、危险、距离和容量是不同的问题。
+transport	Watch the actual shipment	观察真实运输	A repaired road permits passage; it does not spawn cargo. Inspect in-transit goods and settled deliveries in the journal, or use a bounded wait.	道路修复只是恢复通行，不会生成货物。查看日志中的在途货物和实际到货，也可以有限等待。
+water	Observe the water account	观察水量账本	Enable the channel and inspect its own transferred-water counter. Rain and a wet field are not proof of irrigation. Empty sources stay empty.	启用水渠并观察它自身的输水记录。下雨或田地变湿不能证明设施工作，无水源时不会凭空补水。
+contract	Follow the existing contract	按真实契约结算	Use the issuing settlement and normal delivery rules. The guide does not create a second reward payment.	前往发行聚落，按既有交付规则办理。指引不会再发一次奖励。
+debrief	The result is part of this world	结果已经留在世界里	Review the saved evidence, visit the receiving settlement, speak to its residents or start a different project. This is not an end screen or a world reset.	查看保存的结果证据，拜访收货聚落、联系居民，或选择另一项工程。这里不是结束画面，也不会重置世界。

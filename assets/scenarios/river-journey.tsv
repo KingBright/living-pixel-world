@@ -1,0 +1,12 @@
+schema	1
+key	river-journey
+title	A Place in the Valley
+briefing	Begin beside a broken crossing. Find the missing planks through real trade or production, meet local residents, return to work or arrange employment, and observe a paid shipment reach Willowbank. F1 shows optional guidance; the guide never creates goods, labor, votes or rewards. Continue living here after the objectives finish.
+supplier	0
+roads	1000
+road	0	0
+focus	road	0
+objective	repair
+stock_move	1	0	bread	20
+goal	work	work	Restore passage through real materials and labor
+goal	arrival	delivery	0	1	bread	1	Observe a settled bread shipment at Willowbank

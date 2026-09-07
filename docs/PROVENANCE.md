@@ -1,3 +1,13 @@
+# v0.7 provenance update
+
+Based on the full mounted v0.6 Git bundle, commit `83671415b067f72ce1c6ad32723baa727d2e68f2`, not the incomplete remote branch. New branch: feat/v07-playable-loop. This iteration follows the user's feature-first/consolidated-validation order. Local code and data were authored, then inspected; compiler/native execution was unavailable. Official rustup script retrieval failed at DNS resolution, not a compiler error.
+
+Game/Action/storage/codec and authoritative fields remain unchanged. Software package version is 0.7.0, runtime version remains 6. Original requirements/design and catalog assets are retained byte-identically. Selected 0.6 documentation is archived in docs/archive/v0.6. Previous commits remain in the bundle.
+
+No second-language executable runtime, font file, credential or generated screenshot was added. Editing/check tooling outside the repository is not game runtime. No GitHub write, visibility change, PR update, permission change or Library mutation occurred. External delivery JSON records artifact checks separately from runtime evidence.
+
+---
+
 # v0.6 provenance update
 
 Based on the full mounted v0.5 bundle, commit `1b70a0212ba119d4d00895fad2bcff7c12555e9c`, tree `263e170fabe4fd8a00199ac1348d7866249aafbb`. Source edits and documentation are local. Original requirements, design and catalog files remain byte-identical. Selected v0.5 documentation was retained under docs/archive/v0.5; earlier source history remains in the Git bundle.

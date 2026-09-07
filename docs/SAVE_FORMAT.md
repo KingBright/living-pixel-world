@@ -1,3 +1,9 @@
+# 0.7 compatibility note
+
+Package 0.7.0 keeps authoritative runtime/snapshot version 6. No fields were added to Game/Player or the snapshot codec, and Action tags are unchanged relative to 0.6. SessionClock, UI targets, guidance and animation samples are transient. Loading clears these host states, resets speed and pauses. Old 0.6 bytes are intended to remain accepted, but actual cross-version loading has not been executed. Retain backups. Version 5 remains incompatible; this is not a migration tool.
+
+---
+
 # Runtime/save version 6
 
 The existing little-endian bounded codec, 36-byte envelope, checksum, two slot generations and write-lock design are retained. Runtime version is now 6. Version 5 snapshots, envelopes and replays are rejected; no migration tool exists. Keep older files and use a new save base. Never edit a header version to force decoding.

@@ -1,3 +1,13 @@
+# 0.7.0 source candidate
+
+Added stable target queries and explicit context selection, shared read-only actor activity, displacement-sampled layered pixel poses, host-only pause/clock/bounded waits, optional data-backed field guidance and a supplies-not-gifted river journey configuration. Native context/guide/time panels and CLI queries/waits share runtime projections. Menus now pause by default with explicit opt-out. Pointer overlays no longer pass input into the world behind them. Loading clears host waits/targets and pauses.
+
+Package version advances to 0.7.0; authoritative runtime/save version remains 6. No Game/Player/Action/codec/schema changes. Existing 0.6 save compatibility is intended but not runtime-verified. Original requirements/catalog and mature-game ambitions remain intact. No new engine or owned executable language was added.
+
+48 regression test declarations were added, for 217 total. None executed: no rustc/cargo available, official installer retrieval failed at DNS. Native UI, 20–30-minute intended journey length, actual compatibility and scene completion remain unverified. Source/manifest/bundle checks are distinct from Rust evidence. No remote GitHub changes occurred.
+
+---
+
 # 0.6.0 source candidate
 
 Added shared construction/gather/trade offers with submit-time replanning; persistent typed work/delivery/irrigation/contract outcomes; monotonic arrival observation; scenario-configured goals; structured CLI queries and bounded goal waits; native shared-menu feedback and goal journal; optional host CJK font adapter; bounded native-window smoke and std-only Rust evidence runner. Added 26 test declarations. No Rust or native execution was possible; runtime validation remains blocked. Save/runtime version 6 rejects version 5, with no migrator. No GitHub update.

@@ -16,11 +16,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned compiler
         run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-      - name: Format temporary checkout and retain the review diff
-        shell: bash
-        run: |
-          cargo +1.85.1 fmt --all
-          git diff --output=rustfmt.patch
       - name: Build complete local workspace
         run: cargo +1.85.1 build --workspace --locked --offline
       - name: Execute core tests and retain output
@@ -29,6 +24,8 @@ jobs:
           set -o pipefail
           mkdir -p out
           cargo +1.85.1 test --workspace --locked --offline --no-fail-fast 2>&1 | tee out/rust-tests.log
+      - name: Release-mode regression tests
+        run: cargo +1.85.1 test --release --workspace --locked --offline --no-fail-fast
       - name: Lint findings
         run: cargo +1.85.1 clippy --workspace --all-targets --locked --offline
       - name: Validate actual content
@@ -61,14 +58,32 @@ jobs:
           cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/irrigation-outcomes.lpw --scenario dry-fields --size 1024 --radius 0 2>&1 | tee out/irrigation-outcomes.log
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/bridge-outcomes.lpwr
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/irrigation-outcomes.lpwr
+      - name: Read-only experience queries and replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/experience-queries.lpw --scenario dry-fields --size 1024 --radius 0
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/experience-queries.lpwr
+      - name: Natural safety-wait trial
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/experience-wait.lpw --scenario dry-fields --size 1024 --radius 0 2>&1 | tee out/experience-wait.log
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/experience-wait.lpwr
       - name: Retained fine-water regression
         run: cargo +1.85.1 run --release --locked --offline -p world_headless -- check
+      - name: Check formatting without rewriting the tested checkout
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          cargo +1.85.1 fmt --all -- --check 2>&1 | tee out/rustfmt-check.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: core-evidence-${{ matrix.os }}
           path: |
-            rustfmt.patch
             out/
           if-no-files-found: warn
   compare:
@@ -84,7 +99,7 @@ jobs:
         run: |
           set -euo pipefail
           for os in macos-latest windows-latest; do
-            for name in smoke market hydrology living-systems bridge-work irrigation-work work-refund; do
+            for name in smoke market hydrology living-systems bridge-work irrigation-work work-refund experience-queries; do
               cmp "evidence/core-evidence-ubuntu-latest/out/$name.lpwr" "evidence/core-evidence-$os/out/$name.lpwr"
             done
           done
@@ -96,12 +111,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt
       - name: Linux platform development libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev pkg-config xvfb fonts-noto-cjk
       - name: Resolve native dependency graph for review
-        run: cargo +1.85.1 generate-lockfile --manifest-path apps/world_client/Cargo.toml
+        shell: bash
+        run: |
+          if [ ! -f apps/world_client/Cargo.lock ]; then
+            cargo +1.85.1 generate-lockfile --manifest-path apps/world_client/Cargo.toml
+          fi
       - name: Build native host without audio
         run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml
       - name: Launch real native window under Xvfb
@@ -110,6 +129,9 @@ jobs:
         run: xvfb-run -a cargo +1.85.1 run --locked --manifest-path apps/world_client/Cargo.toml -- --smoke out/native-smoke --size 1024 --radius 0
       - name: Build optional audio host
         run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml --features audio
+      - name: Check native formatting without mutation
+        if: always()
+        run: cargo +1.85.1 fmt --manifest-path apps/world_client/Cargo.toml -- --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,6 +1,8 @@
 //! Software pixel renderer. Reads the authoritative world; never advances or changes it.
 #![forbid(unsafe_code)]
 mod work_ui;
+pub mod actors;
+pub mod experience_ui;
 mod text;
 pub use text::{RasterGlyph,TextRasterizer};
 use std::{fs::File, io::Write, path::Path};
@@ -16,9 +18,16 @@ const PAPER: u32 = 0xebe3cb;
 const ACCENT: u32 = 0x95c9b1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work }
+pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work, Context, Guide, Time }
 #[derive(Debug, Clone)]
 pub struct UiState {
+    pub reset_visuals: bool,
+    pub focus: Option<world_runtime::targets::TargetRef>,
+    pub waypoint: Option<world_runtime::targets::TargetRef>,
+    pub work_focus: Option<u64>,
+    pub market: Option<u64>,
+    pub guide_visible: bool,
+    pub clock: world_runtime::session::SessionClock,
     pub panel: Panel,
     pub selection: usize,
     pub inspect: Option<Pos>,
@@ -33,9 +42,22 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { panel: Panel::None, selection: 0, inspect: None,
-            message: "WASD: move. V: projects and costs. H: controls. P: pause. Menus do not pause time.".into(),
+        Self { reset_visuals:false, focus: None, waypoint: None, work_focus: None, market: None, guide_visible: true,
+            clock: Default::default(), panel: Panel::None, selection: 0, inspect: None,
+            message: "WASD move | Q select | E actions | F1 guide | Y time. Menus pause by default.".into(),
             build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None, chinese:false }
+    }
+}
+impl UiState {
+    pub fn sync_time(&mut self) {
+        self.paused=self.clock.pause_reason(self.panel!=Panel::None).is_some();
+        self.speed=if self.clock.wait.is_some(){16}else{self.clock.speed};
+    }
+    pub fn reset_for_loaded_world(&mut self) {
+        self.reset_visuals=true;
+        self.focus=None;self.waypoint=None;self.work_focus=None;self.market=None;self.speaker=None;self.chest=None;
+        self.inspect=None;self.build=None;self.panel=Panel::None;self.selection=0;
+        self.clock.reset_after_load();self.sync_time();
     }
 }
 #[derive(Debug, Clone)]
@@ -52,6 +74,7 @@ pub fn menu_entries(game:&Game,ui:&UiState)->Vec<MenuEntry> {
 }
 fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     match ui.panel {
+        Panel::Context | Panel::Guide | Panel::Time => experience_ui::entries(game,ui),
         Panel::Work => work_ui::entries(game,ui),
         Panel::Inventory => {
             let mut entries:Vec<_>=game.player.inventory.stacks.iter().map(|(&id,&n)| {
@@ -65,7 +88,7 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             entries
         }
         Panel::Gather => {
-            let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
+            let at=ui.inspect.unwrap_or(game.player.position.tile());
             let Some(cell)=game.atlas.index(at) else {return Vec::new();};
             let mut items:std::collections::BTreeSet<u16>=game.atlas.cells[cell].plants.iter().map(|p|game.catalog.plants[p.species as usize].harvest).collect();
             if game.atlas.cells[cell].surface_l>0 {if let Ok(id)=game.catalog.item_id("water") {items.insert(id);}}
@@ -78,14 +101,14 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             items.into_iter().map(|item|MenuEntry{label:game.catalog.items[item as usize].name.clone(),detail:format!("Target {},{}. Enter: gather one. Mining needs a pickaxe; fishing needs a net.",at.x,at.y),action:Some(Action::Gather{at,item:Some(item),quantity:1})}).collect()
         }
         Panel::Use => {
-            let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
+            let at=ui.inspect.unwrap_or(game.player.position.tile());
             let mut entries:Vec<_>=game.player.inventory.stacks.iter().filter(|(id,_)|["medicine","cloth","water","compost","torch","oil"].contains(&game.catalog.items[**id as usize].key.as_str())).map(|(&id,&n)|MenuEntry{
                 label:format!("Use {} x{n}",game.catalog.items[id as usize].name),detail:format!("Target {},{}. Watering, healing, compost or light consumes real inventory.",at.x,at.y),action:Some(Action::UseItem{item:id,at})}).collect();
             entries.push(MenuEntry{label:"Repair equipped item".into(),detail:"Consumes iron, plank or fibre. Most repairs need a workstation.".into(),action:Some(Action::RepairEquipment)});
             entries
         }
         Panel::Gardening => {
-            let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
+            let at=ui.inspect.unwrap_or(game.player.position.tile());
             let Some(cell)=game.atlas.index(at) else {return Vec::new();};
             game.catalog.plants.iter().enumerate().filter(|(_,p)|p.habitats.contains(&game.atlas.cells[cell].habitat)).map(|(i,p)|MenuEntry{
                 label:format!("Sow {}",p.name),detail:format!("At {},{}. Requires a farm tile and one seed. Temperature range {}..{} deci-C. Growth draws from soil water.",at.x,at.y,p.min_temp,p.max_temp),action:Some(Action::Plant{species:i as u16,at})}).collect()
@@ -125,7 +148,11 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             MenuEntry { label: d.name.clone(), detail: format!("{} | {} min | {}",d.station,d.minutes,ingredients), action: Some(Action::Craft { recipe: i as u16, batches: 1 }) }
         }).collect(),
         Panel::Market => {
-            let Some(town) = game.economy.nearest(game.player.position.tile(), 32) else { return Vec::new(); };
+            let town = match ui.market {
+                Some(id) => game.economy.settlements.iter().position(|s|s.id==id),
+                None => game.economy.nearest(game.player.position.tile(),32),
+            };
+            let Some(town) = town else { return Vec::new(); };
             let market = &game.economy.settlements[town];
             market.prices.iter().map(|(&id, &price)| {
                 let d = &game.catalog.items[id as usize];
@@ -152,19 +179,30 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             label: format!("{:?} | {}",q.status,q.title),
             detail: format!("{} Target {},{}. Return to {}. Reward {}.",q.description,q.target.x,q.target.y,game.economy.settlements[q.town].name,q.reward),
             action: match q.status {ContractStatus::Available=>Some(Action::Accept {contract:q.id}),ContractStatus::Accepted=>Some(Action::Claim {contract:q.id}),_=>None},
-        }));entries
+        }));
+            for c in game.economy.caravans.iter().rev().take(8) {
+                entries.push(MenuEntry{label:format!("IN TRANSIT #{} {} x{}",c.id,game.catalog.items[c.item as usize].name,c.quantity),
+                    detail:format!("{} -> {} | {} game minutes | waiting {} | payment escrow {}. Not counted as delivery yet.",game.economy.settlements[c.from].name,game.economy.settlements[c.to].name,c.remaining_minutes,c.waiting,c.escrow),action:None});
+            }
+            for c in game.economy.deliveries.iter().rev().take(8) {
+                entries.push(MenuEntry{label:format!("ARRIVED #{} {} x{}",c.caravan,game.catalog.items[c.item as usize].name,c.quantity),
+                    detail:format!("Arrival sequence {} | {} -> {} | paid {} | minute {}. Receipt is settled inventory, not a dispatch promise.",c.sequence,game.economy.settlements[c.from].name,game.economy.settlements[c.to].name,c.payment,c.minute),action:None});
+            }
+            entries
         },
         _ => Vec::new(),
     }
 }
 
 pub struct Frame { pub pixels: Vec<u32>,
+    actor_animator: actors::ActorAnimator,
     text_source:Option<Box<dyn TextRasterizer>>,
     text_cache:std::collections::BTreeMap<char,Option<RasterGlyph>>,
 }
 impl Default for Frame { fn default() -> Self { Self::new() } }
 impl Frame {
-    pub fn new() -> Self { Self {pixels: vec![0;WIDTH*HEIGHT],text_source:None,text_cache:Default::default()} }
+    pub fn new() -> Self { Self {pixels: vec![0;WIDTH*HEIGHT],actor_animator:Default::default(),text_source:None,text_cache:Default::default()} }
+    pub fn clear_presentation(&mut self) { self.actor_animator.clear(); }
     pub fn pixel(&mut self,x:i32,y:i32,c:u32) {
         if x>=0 && y>=0 && x<WIDTH as i32 && y<HEIGHT as i32 {self.pixels[y as usize*WIDTH+x as usize]=c;}
     }
@@ -278,11 +316,18 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
             frame.rect(x+10,y+h-54,22,21,0x52696b);frame.outline(x+10,y+h-54,22,21,0x8d7960);
             if !b.station.is_empty() {frame.rect(dx-35,dy-46,70,12,INK);frame.text(dx-32,dy-44,&b.station,PAPER,1);}
         }
-        Drawable::Person(i)=>{let n=&game.society.people[i];let (x,y)=world_to_screen(game,n.position);person(frame,x,y,n.appearance,game.tick,n.intent==world_runtime::society::Intent::Work,false);}
+        Drawable::Person(i)=>{
+            let n=&game.society.people[i];let (x,y)=world_to_screen(game,n.position);
+            if let Some(state)=game.actor_activity(world_runtime::activity::ActorRef::Person(n.id)) {
+                let pose=frame.actor_animator.sample(&state,game.tick);actors::draw(frame,x,y,pose);
+            }
+        }
         Drawable::Player=>{
             let (x,y)=(WIDTH as i32/2,HEIGHT as i32/2);
-            if game.player.hp==0 {frame.rect(x-17,y-10,34,12,0x63738e);}else if game.tick>=game.player.invulnerable_until||game.tick%6<3 {
-                person(frame,x,y,42,game.tick,game.player.dx!=0||game.player.dy!=0,true);
+            if game.player.hp==0 || game.tick>=game.player.invulnerable_until || game.tick%6<3 {
+                if let Some(state)=game.actor_activity(world_runtime::activity::ActorRef::Player) {
+                    let pose=frame.actor_animator.sample(&state,game.tick);actors::draw(frame,x,y,pose);
+                }
                 if game.player.swing_tick.is_some() {let d=game.player.facing;frame.line(x+d.x*9,y-18+d.y*9,x+d.x*36+5,y-18+d.y*30,0xe4e6ca);}
             }
         }
@@ -320,7 +365,8 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
     if let Some(p)=ui.inspect {let (x,y)=point(game,p);frame.outline(x-16,y-16,32,32,0xe4d4a0);}
     if let Some(at)=ui.inspect {let (x,y)=point(game,at);frame.outline(x-17,y-17,34,34,ACCENT);}
     hud(game,ui,frame);
-    match ui.panel {Panel::None=>{},Panel::Map=>map(game,frame),Panel::Help=>help(frame),_=>menu(game,ui,frame)}
+    experience_ui::overlay(game,ui,frame);
+    match ui.panel {Panel::None=>{},Panel::Map=>{map(game,frame);experience_ui::map_pin(game,ui,frame)},Panel::Help=>help(frame,ui),_=>menu(game,ui,frame)}
 }
 fn flame(frame:&mut Frame,x:i32,y:i32,tick:u64) {
     let flicker=(tick/4%4) as i32;frame.rect(x-7,y-13,14,13,0xc66c45);frame.rect(x-4,y-22-flicker,8,20+flicker,0xe9ad58);frame.rect(x-2,y-10,4,10,0xf1d98c);
@@ -330,15 +376,6 @@ fn tree(f:&mut Frame,x:i32,y:i32,n:u64,h:Habitat,season:world_runtime::types::Se
     let green=if season==world_runtime::types::Season::Autumn&&h!=Habitat::Taiga {0xaa8855}else{0x527250};
     if h==Habitat::Taiga {for k in 0..4 {let w=28-k*5;f.rect(x-w/2,y-29-k*10,w,14,shade(green,900+k as u32*30));}}
     else {for k in 0..7 {let v=splitmix64(n+k);f.ellipse(x+(v%27) as i32-13,y-40-((v>>8)%20) as i32,18,14,shade(green,850+(v%250) as u32));}}
-}
-fn person(f:&mut Frame,x:i32,y:i32,id:u64,tick:u64,moving:bool,player:bool) {
-    let n=splitmix64(id);let clothes=if player {0x647eaa}else{[0x9b7a60,0x70855b,0x668a90,0x977583,0xb09b64][n as usize%5]};
-    let skin=[0xd1ae85,0xb48968,0x8c6854][(n>>8) as usize%3];let step=if moving&&tick/8%2==0 {3}else{0};
-    f.ellipse(x,y+1,12,4,0x405143);f.rect(x-8,y-13-step,6,14,0x454953);f.rect(x+2,y-13+step,6,14-step,0x454953);
-    f.rect(x-11,y-31,22,20,clothes);f.rect(x-14,y-28,4,16,skin);f.rect(x+10,y-28,4,16,skin);
-    f.rect(x-8,y-44,16,16,skin);f.rect(x-9,y-47,18,7,0x52463c);f.rect(x-8,y-42,3,5,0x52463c);
-    f.pixel(x+4,y-36,INK);f.rect(x-10,y-14,20,3,0x544936);
-    if player {f.rect(x-11,y-28,7,13,0xb59e6c);f.rect(x-11,y-30,22,3,0xc1b893);}
 }
 fn animal(f:&mut Frame,x:i32,y:i32,key:&str,tick:u64,id:u64) {
     if key=="honey_bee" {
@@ -369,17 +406,20 @@ fn hud(game:&Game,ui:&UiState,f:&mut Frame) {
     if ui.build.is_none() {work_ui::progress(game,f);}
     if ui.panel==Panel::None {
         f.rect(8,43,790,21,INK);
-        f.text(16,46,if ui.chinese {"WASD 移动   E 交互   G 采集   T 市场   V 工程   J 目标   P 暂停"}else{"WASD MOVE | E INTERACT | G GATHER | T MARKET | V PROJECTS | J GOALS | P PAUSE"},PAPER,1);
-        if ui.paused {f.rect(350,76,290,27,INK);f.text(362,82,if ui.chinese {"世界已暂停；按 P 继续"}else{"WORLD PAUSED | P TO RESUME"},0xe9dbad,1);}
+        f.text(16,46,if ui.chinese {"WASD 移动  Q 选目标  E 操作  F1 指引  Y 时间  V 工程  P 暂停"}else{"WASD MOVE | Q TARGET | E ACTIONS | F1 GUIDE | Y TIME | V WORK | P PAUSE"},PAPER,1);
+        if ui.paused {f.rect(368,150,580,27,INK);f.text(380,156,
+            ui.clock.pause_reason(false).map_or(if ui.chinese{"世界暂停"}else{"WORLD PAUSED"},|p|p.label(ui.chinese)),0xe9dbad,1);}
     }
     if game.player.hp==0 {f.rect(280,210,400,60,INK);f.text(320,225,"INCAPACITATED",0xcf967c,2);f.text(310,253,"ENTER TO RESPAWN. BAG REMAINS HERE.",PAPER,1);}
 }
 fn menu(game:&Game,ui:&UiState,f:&mut Frame) {
     let entries=menu_entries(game,ui);let selected=ui.selection.min(entries.len().saturating_sub(1));let start=selected.saturating_sub(11);
     f.rect(80,52,800,427,INK);f.outline(80,52,800,427,0x718d85);
-    f.text(99,69,&format!("{:?}",ui.panel),ACCENT,2);
+    let title=match (ui.panel,ui.chinese) {(Panel::Context,true)=>"对象操作".into(),(Panel::Guide,true)=>"河谷手册".into(),(Panel::Time,true)=>"时间控制".into(),_=>format!("{:?}",ui.panel)};
+    f.text(99,69,&title,ACCENT,2);
     f.text(410,65,if ui.chinese {"上下 选择   Enter 执行   Esc 关闭"}else{"UP/DOWN SELECT | ENTER ACT | ESC CLOSE"},PAPER,1);
-    f.text(410,83,if ui.paused {if ui.chinese{"世界已暂停；P 继续"}else{"WORLD PAUSED | P RESUMES"}}else{if ui.chinese{"菜单中时间继续；P 暂停"}else{"TIME RUNS IN MENUS | P PAUSES"}},ACCENT,1);
+    let time_label=ui.clock.pause_reason(true).map_or(if ui.chinese{"菜单中时间继续；P 暂停"}else{"TIME RUNS | P PAUSES"},|p|p.label(ui.chinese));
+    f.text(410,83,time_label,ACCENT,1);
     if matches!(ui.panel,Panel::Market|Panel::Storage) {f.text(99,95,if ui.selling {"SELL MODE. TAB: BUY"}else{"BUY MODE. TAB: SELL"},PAPER,1);}
     if entries.is_empty() {f.wrapped(99,130,"Nothing available here. Markets require proximity to a settlement.",95,2,PAPER);}
     for (index,entry) in entries.iter().enumerate().skip(start).take(15) {
@@ -405,9 +445,23 @@ fn map(game:&Game,f:&mut Frame) {
     let(x,y)=project(game.player.position.tile());f.rect(x-2,y-2,5,5,0xe1eff0);
     f.wrapped(88,118,"Gold: settlements and accepted goals. Red road: damaged bridge. White: you. Unvisited terrain is hidden.",27,10,PAPER);
 }
-fn help(f:&mut Frame) {
-    f.rect(130,67,700,408,INK);f.text(156,89,"FIELD GUIDE",ACCENT,2);
-    f.text(156,128,"WASD: WALK       SPACE: ATTACK    SHIFT: DODGE\nG: GATHER MENU   E: INTERACT      RIGHT CLICK: BOW\nI: INVENTORY     C: CRAFT         T: MARKET\nJ: CONTRACTS     M: MAP           H: THIS GUIDE\nO: COUNCIL       U: USE ITEMS     K: SOW SEEDS\nL: SURVEY        V: PROJECTS      ENTER: ACT\nB: BUILD MODE    1-7: BUILD TYPE  CLICK: BUILD/INSPECT\nR: REST/WAKE     P: PAUSE         N: SINGLE TICK\nF5: SAVE         F9: LOAD         F6: WRITE REPLAY\nF12: BMP FRAME   +/-: TIME SPEED  ESC: CLOSE PANEL\n\nENTER: SELECT / RESPAWN   TAB: MARKET BUY/SELL\nBACKSPACE: CANCEL FIRST CRAFT OR ABANDON CONTRACT\n\nSIMULATION USES REAL STOCKS AND REAL WATER.\nLOCKED CONTRACTS REQUIRE THEIR PREDECESSOR.\nREWARDS ARE PAID BY THE ISSUING SETTLEMENT.\nTHE TOOL CLIENT IS AN EARLY ART PASS, NOT FINAL ART.",PAPER,1);
+fn help(f:&mut Frame,ui:&UiState) {
+    f.rect(100,65,760,410,INK);f.outline(100,65,760,410,ACCENT);
+    f.text(120,85,if ui.chinese{"操作手册"}else{"FIELD CONTROLS"},ACCENT,2);
+    let rows=[
+        ("WASD  MOVE", "WASD  移动"), ("Q  CYCLE TARGET", "Q  切换附近目标"),
+        ("E  TARGET ACTIONS", "E  查看选中对象的操作"), ("CLICK  SELECT BODY / TILE", "单击  选中人物或地块"),
+        ("F1  FIELD GUIDE", "F1  世界状态驱动的指引"), ("Y  TIME AND BOUNDED WAIT", "Y  时间控制与有限等待"),
+        ("V  WORK ORDERS", "V  工程与托管"), ("J  GOALS AND SHIPMENTS", "J  目标、运输与到货"),
+        ("I / C / T  BAG / CRAFT / TRADE", "I / C / T  背包、制作、市场"), ("G / U / K  GATHER / USE / SOW", "G / U / K  采集、使用、播种"),
+        ("M  MAP AND PINNED TARGET", "M  地图与标记目标"), ("P  MANUAL PAUSE / RESUME", "P  手动暂停或恢复"),
+        ("N  ONE SIMULATION TICK", "N  推进一小步并保持暂停"), ("+ / -  SIMULATION SPEED", "+ / -  模拟速度"),
+        ("SPACE / SHIFT  ATTACK / DODGE", "空格 / Shift  攻击、闪避"), ("RIGHT CLICK  SHOOT ARROW", "右键  射箭"),
+        ("F5 / F9  SAVE / LOAD", "F5 / F9  保存、读取"), ("F6 / F12  REPLAY / FRAME", "F6 / F12  导出回放、画面"),
+        ("ESC  CLOSE MENU / CANCEL WAIT", "Esc  关闭菜单或取消等待"), ("R / L / O  REST / SURVEY / COUNCIL", "R / L / O  休息、勘查、议会"),
+    ];
+    for (i,(en,zh)) in rows.iter().enumerate(){let x=120+(i%2) as i32*370;let y=128+(i/2) as i32*27;f.text(x,y,if ui.chinese{zh}else{en},PAPER,1);}
+    f.wrapped(120,411,if ui.chinese{"菜单默认暂停，可在 Y 中切换。选中和标记不会自动移动角色。载入后保持暂停，等待不会自动恢复。"}else{"Menus pause by default; change this in Y. Selecting or pinning never moves the character. Loading pauses and never resumes a wait automatically."},114,3,ACCENT);
 }
 
 // A small self-authored bitmap alphabet. No font assets or platform font dependency.

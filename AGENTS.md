@@ -1,17 +1,19 @@
-# Contributor and agent rules
+# Contributor / agent instructions
 
-All owned game/client/authoring runtime remains Rust. Do not introduce a Python, JavaScript, Lua or GDScript gameplay runtime. Read docs/REQUIREMENTS.zh-CN.md, docs/SOURCE_STATUS.zh-CN.md, docs/INTERACTION_OUTCOMES.zh-CN.md and docs/REUSABLE_WORK.zh-CN.md.
+All owned game, native client, simulation and executable project tools remain Rust. Do not add a Python/JS/Lua/GDScript gameplay runtime or migrate engines for this slice. Read REQUIREMENTS.zh-CN.md, SOURCE_STATUS.zh-CN.md and V07_PLAYABLE_LOOP.zh-CN.md under docs.
 
-The current runtime gate is BLOCKED, not passed. No rustc/cargo was present during authoring. Run actual build, tests, formatting, lint and native smoke before expanding large domain scope. Record commands, compiler/OS, stdout/stderr and exit codes. Test declarations and static JSON reports are not pass evidence.
+The user selected feature implementation first, then consolidated testing/fixes. The 0.7 features were implemented, but no compiler/test/native execution occurred in the authoring environment. Missing tools are BLOCKED, never passing. Run the existing tools/validate.rs pipeline, preserve actual logs and fix failures against a named commit. No substitute validator or test-count-as-evidence.
 
-Game is the only authority. UI/CLI preview uses interaction_preview; authoritative submission replans. Do not authorize with observed tick/sequence or reuse a stale preview's inventory/price. Preserve Action tags and deterministic scheduling.
+Game is sole authority. targets/activity/field_guide are read-only; SessionClock/BoundedWait are host controls which advance the existing Game, never a second simulation. UI selection and marker hints cannot grant permissions. Stable target loss must be explicit. Do not fall back to the nearest different actor/market/tile.
 
-Objectives observe typed domain outcomes. They do not spawn goods, water or payments, or change prices to complete stories. Consume newly committed arrival facts before display history can evict them. Preserve sequence deduplication, cumulative irrigation baselines and completed evidence in saves. Raw receipt ring scans cannot reconstruct long-lived progress.
+Interaction previews revalidate at commit. Resource transactions, work escrow, wages, cancellation/refund and objective observations retain their existing rules. Objective completion never generates extra material, rain or reward. Receipts may be bounded; saved objective progress cannot depend on their continued display retention.
 
-Root workspace is std/local-only; native window/audio/font dependencies are isolated in apps/world_client. Do not invent native lockfile entries. Only use local-system fonts supplied by the host; do not commit or redistribute font binaries. English is the fallback; critical Chinese hints are not full localization.
+The actor animator is disposable presentation state. Gait uses observed displacement, not work intent or render FPS. Animation must never decide labor, production, payment or hit resolution. UI overlays must consume pointer hits rather than firing a world action behind them.
 
-Snapshot/replay runtime version 6 is incompatible with version 5. No migrator exists. Use new save paths. Canonical fields require codec/hash/validation updates and tests. Distinguish money/material escrow from rewards, and preserve failure/cancel semantics.
+0.7 package version retains runtime/save version 6. Canonical schema and Action encoding were intentionally not changed. Cross-version 0.6 save loading is still untested. Host selection/waits reset on load; menus pause by default, with explicit opt-out. No offline catch-up.
 
-Do not refactor the whole project into empty crates, add a global event bus or a general scripting DSL for this slice. Keep mature-game requirements intact while testing reuse in multiple data configurations.
+Root workspace is local/std-only. Native app is a separate workspace with external window/font/audio dependencies and still lacks a resolved lockfile. Resolve/review real dependencies; never invent checksums. Formatting should be a reviewed source change; CI only checks and must not rewrite the tested checkout.
 
-No GitHub write occurred for this version. Do not label a local commit/bundle as a remote push. Use only an explicitly authorized target, and never merge an incomplete import as a complete game.
+No font binaries may be added, copied to deliverables or redistributed. Native fonts are read locally; critical Chinese hints are not full localization. Keep original design/requirements/catalog intact.
+
+Do not expand this into empty crates, a universal event bus or scripting DSL. This is an integrated game iteration, not a replacement for original full-world scope. No GitHub writes occurred here; local commit/bundle does not imply push. Never merge the earlier partial import as a complete release.

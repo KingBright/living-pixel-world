@@ -4,12 +4,12 @@ use world_runtime::{Action, Game, work::{WorkSpec, WorkStatus}};
 
 pub(crate) fn entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     let mut entries = Vec::new();
-    let at = ui.inspect.filter(|p| p.distance2(game.player.position.tile()) <= 16)
-        .unwrap_or(game.player.position.tile());
+    let at = ui.inspect.unwrap_or(game.player.position.tile());
     let mut specs = Vec::new();
+    if let Some(world_runtime::targets::TargetRef::Road(road))=ui.focus {specs.push(WorkSpec::RepairRoad{road});}
     if let Some(scenario) = &game.scenario {
         entries.push(MenuEntry { label: scenario.title.clone(), detail: scenario.briefing.clone(), action: None });
-        specs.push(scenario.objective);
+        if !specs.contains(&scenario.objective){specs.push(scenario.objective);}
     }
     for r in game.economy.roads.iter().filter(|r| r.condition < 1000) {
         let spec = WorkSpec::RepairRoad { road: r.id };
@@ -23,7 +23,9 @@ pub(crate) fn entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
         entries.push(MenuEntry{label:format!("{} {}",if p.allowed(){if ui.chinese{"开工"}else{"START"}}else{if ui.chinese{"不可执行"}else{"BLOCKED"}},p.title),
             detail:p.detail(game,ui.chinese),action:p.allowed().then_some(action)});
     }
-    for job in game.work.orders.values().rev().take(12) {
+    let mut orders:Vec<_>=game.work.orders.values().collect();
+    orders.sort_by_key(|j|(ui.work_focus!=Some(j.id),std::cmp::Reverse(j.id)));
+    for job in orders.into_iter().take(12) {
         let block = game.work_block(job.id).map_or("Ready to work.".into(), |i| i.message);
         let worker = job.hired_npc.map_or("manual".into(), |id| format!("NPC #{id}"));
         entries.push(MenuEntry {
