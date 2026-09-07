@@ -1,6 +1,8 @@
 //! Software pixel renderer. Reads the authoritative world; never advances or changes it.
 #![forbid(unsafe_code)]
 mod work_ui;
+mod text;
+pub use text::{RasterGlyph,TextRasterizer};
 use std::{fs::File, io::Write, path::Path};
 use sim_core::splitmix64;
 use world_runtime::{Action, BuildKind, Game, Pos, Position, Result};
@@ -27,17 +29,28 @@ pub struct UiState {
     pub selling: bool,
     pub chest: Option<u64>,
     pub speaker: Option<u64>,
+    pub chinese: bool,
 }
 impl Default for UiState {
     fn default() -> Self {
         Self { panel: Panel::None, selection: 0, inspect: None,
             message: "WASD: move. V: projects and costs. H: controls. P: pause. Menus do not pause time.".into(),
-            build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None }
+            build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None, chinese:false }
     }
 }
 #[derive(Debug, Clone)]
 pub struct MenuEntry { pub label: String, pub detail: String, pub action: Option<Action> }
-pub fn menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
+pub fn menu_entries(game:&Game,ui:&UiState)->Vec<MenuEntry> {
+    let mut entries=raw_menu_entries(game,ui);
+    for e in &mut entries {
+        if let Some(p)=e.action.and_then(|a|game.interaction_preview(a)) {
+            e.detail=p.detail(game,ui.chinese);
+            if !p.allowed() {e.label=format!("{} {}",if ui.chinese {"不可执行"}else{"BLOCKED"},e.label);e.action=None;}
+        }
+    }
+    entries
+}
+fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     match ui.panel {
         Panel::Work => work_ui::entries(game,ui),
         Panel::Inventory => {
@@ -130,19 +143,28 @@ pub fn menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
                 action:Some(if ui.selling {Action::Deposit{chest:chest.id,item,quantity:1}}else{Action::Withdraw{chest:chest.id,item,quantity:1}}),
             }).collect()
         }
-        Panel::Journal => game.quests.contracts.iter().map(|q| MenuEntry {
+        Panel::Journal => {
+            let mut entries:Vec<_>=game.objectives.entries.iter().map(|o|MenuEntry {
+                label:format!("{} {}/{} {}",if o.completed_tick.is_some(){if ui.chinese{"已完成"}else{"DONE"}}else{if ui.chinese{"目标"}else{"GOAL"}},o.progress,o.condition.target(),o.title),
+                detail:world_runtime::interaction_protocol::goal_hint(game,o,ui.chinese),action:None,
+            }).collect();
+            entries.extend(game.quests.contracts.iter().map(|q| MenuEntry {
             label: format!("{:?} | {}",q.status,q.title),
             detail: format!("{} Target {},{}. Return to {}. Reward {}.",q.description,q.target.x,q.target.y,game.economy.settlements[q.town].name,q.reward),
             action: match q.status {ContractStatus::Available=>Some(Action::Accept {contract:q.id}),ContractStatus::Accepted=>Some(Action::Claim {contract:q.id}),_=>None},
-        }).collect(),
+        }));entries
+        },
         _ => Vec::new(),
     }
 }
 
-pub struct Frame { pub pixels: Vec<u32> }
+pub struct Frame { pub pixels: Vec<u32>,
+    text_source:Option<Box<dyn TextRasterizer>>,
+    text_cache:std::collections::BTreeMap<char,Option<RasterGlyph>>,
+}
 impl Default for Frame { fn default() -> Self { Self::new() } }
 impl Frame {
-    pub fn new() -> Self { Self {pixels: vec![0;WIDTH*HEIGHT]} }
+    pub fn new() -> Self { Self {pixels: vec![0;WIDTH*HEIGHT],text_source:None,text_cache:Default::default()} }
     pub fn pixel(&mut self,x:i32,y:i32,c:u32) {
         if x>=0 && y>=0 && x<WIDTH as i32 && y<HEIGHT as i32 {self.pixels[y as usize*WIDTH+x as usize]=c;}
     }
@@ -164,25 +186,6 @@ impl Frame {
     pub fn ellipse(&mut self,cx:i32,cy:i32,rx:i32,ry:i32,c:u32) {
         if rx<=0||ry<=0{return;}
         for y in -ry..=ry {for x in -rx..=rx {if x*x*ry*ry+y*y*rx*rx<=rx*rx*ry*ry {self.pixel(cx+x,cy+y,c);}}}
-    }
-    pub fn text(&mut self,x:i32,y:i32,text:&str,c:u32,scale:i32) {
-        let mut px=x;let mut py=y;
-        for ch in text.chars() {
-            if ch=='\n' {px=x;py+=9*scale;continue;}
-            let glyph=glyph(ch.to_ascii_uppercase());
-            for (row,bits) in glyph.into_iter().enumerate() {for col in 0..5 {if bits&(1<<(4-col))!=0 {self.rect(px+col*scale,py+row as i32*scale,scale,scale,c);}}}
-            px+=6*scale;
-        }
-    }
-    pub fn wrapped(&mut self,x:i32,mut y:i32,text:&str,width:usize,max_lines:usize,c:u32) {
-        let mut line=String::new();let mut lines=0;
-        for word in text.split_whitespace() {
-            if line.len()+word.len()+1>width&&!line.is_empty() {
-                self.text(x,y,&line,c,1);y+=12;lines+=1;line.clear();if lines>=max_lines {return;}
-            }
-            if !line.is_empty() {line.push(' ');}line.push_str(word);
-        }
-        if !line.is_empty() {self.text(x,y,&line,c,1);}
     }
     pub fn write_bmp(&self,path:impl AsRef<Path>)->Result<()> {
         let row=(WIDTH*3+3)&!3;let length=54+row*HEIGHT;
@@ -315,6 +318,7 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
     }
     if matches!(weather.kind,WeatherKind::Fog|WeatherKind::DustStorm) {for y in 0..HEIGHT {for x in 0..WIDTH {if (x+y+game.tick as usize/10)%3==0 {let c=frame.pixels[y*WIDTH+x];frame.pixels[y*WIDTH+x]=(shade(c,700)&0xffffff).saturating_add(0x202020).min(0xffffff);}}}}
     if let Some(p)=ui.inspect {let (x,y)=point(game,p);frame.outline(x-16,y-16,32,32,0xe4d4a0);}
+    if let Some(at)=ui.inspect {let (x,y)=point(game,at);frame.outline(x-17,y-17,34,34,ACCENT);}
     hud(game,ui,frame);
     match ui.panel {Panel::None=>{},Panel::Map=>map(game,frame),Panel::Help=>help(frame),_=>menu(game,ui,frame)}
 }
@@ -363,20 +367,26 @@ fn hud(game:&Game,ui:&UiState,f:&mut Frame) {
     f.rect(0,HEIGHT as i32-42,WIDTH as i32,42,INK);f.wrapped(12,HEIGHT as i32-35,&ui.message,153,2,PAPER);
     if let Some(kind)=ui.build {f.text(350,24,&format!("BUILD {:?} | CLICK TO PLACE",kind),PAPER,1);}
     if ui.build.is_none() {work_ui::progress(game,f);}
+    if ui.panel==Panel::None {
+        f.rect(8,43,790,21,INK);
+        f.text(16,46,if ui.chinese {"WASD 移动   E 交互   G 采集   T 市场   V 工程   J 目标   P 暂停"}else{"WASD MOVE | E INTERACT | G GATHER | T MARKET | V PROJECTS | J GOALS | P PAUSE"},PAPER,1);
+        if ui.paused {f.rect(350,76,290,27,INK);f.text(362,82,if ui.chinese {"世界已暂停；按 P 继续"}else{"WORLD PAUSED | P TO RESUME"},0xe9dbad,1);}
+    }
     if game.player.hp==0 {f.rect(280,210,400,60,INK);f.text(320,225,"INCAPACITATED",0xcf967c,2);f.text(310,253,"ENTER TO RESPAWN. BAG REMAINS HERE.",PAPER,1);}
 }
 fn menu(game:&Game,ui:&UiState,f:&mut Frame) {
     let entries=menu_entries(game,ui);let selected=ui.selection.min(entries.len().saturating_sub(1));let start=selected.saturating_sub(11);
     f.rect(80,52,800,427,INK);f.outline(80,52,800,427,0x718d85);
     f.text(99,69,&format!("{:?}",ui.panel),ACCENT,2);
-    f.text(510,78,"UP/DOWN: SELECT  ENTER: ACT  ESC: CLOSE",PAPER,1);
+    f.text(410,65,if ui.chinese {"上下 选择   Enter 执行   Esc 关闭"}else{"UP/DOWN SELECT | ENTER ACT | ESC CLOSE"},PAPER,1);
+    f.text(410,83,if ui.paused {if ui.chinese{"世界已暂停；P 继续"}else{"WORLD PAUSED | P RESUMES"}}else{if ui.chinese{"菜单中时间继续；P 暂停"}else{"TIME RUNS IN MENUS | P PAUSES"}},ACCENT,1);
     if matches!(ui.panel,Panel::Market|Panel::Storage) {f.text(99,95,if ui.selling {"SELL MODE. TAB: BUY"}else{"BUY MODE. TAB: SELL"},PAPER,1);}
     if entries.is_empty() {f.wrapped(99,130,"Nothing available here. Markets require proximity to a settlement.",95,2,PAPER);}
     for (index,entry) in entries.iter().enumerate().skip(start).take(15) {
         let y=117+(index-start) as i32*18;if index==selected {f.rect(92,y-4,775,17,0x38544f);}
-        f.text(102,y,&entry.label.chars().take(121).collect::<String>(),if index==selected {0xe9dbad}else{PAPER},1);
+        f.text(102,y,&text::fit(&entry.label,748),if index==selected {0xe9dbad}else{PAPER},1);
     }
-    if let Some(entry)=entries.get(selected) {f.rect(93,397,774,68,0x263b41);f.wrapped(103,409,&entry.detail,122,4,PAPER);}
+    if let Some(entry)=entries.get(selected) {f.rect(93,397,774,68,0x263b41);f.wrapped(103,403,&entry.detail,122,4,PAPER);}
 }
 fn map(game:&Game,f:&mut Frame) {
     f.rect(70,47,820,440,INK);f.text(88,61,"VALLEY ATLAS  |  VISITED LAND",ACCENT,2);

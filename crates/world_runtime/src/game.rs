@@ -2,7 +2,7 @@ use std::collections::{BTreeMap,BTreeSet};
 use crate::{actions::*,binary_struct,codec::Binary,content::{Catalog,Diet},ecology::{Ecology,Herd},economy::{self,Economy,ProductionJob},navigation::walkable,
     quests::{ContractStatus,Goal,QuestBook},society::{Intent,Memory,Society},streaming::{self,Streaming,TileEdit},terrain::*,types::*,weather::Weather,Error,Result};
 
-pub const RUNTIME_VERSION:u32=5;
+pub const RUNTIME_VERSION:u32=6;
 pub const MAX_ACTIONS:usize=100_000;
 
 #[derive(Debug,Clone,PartialEq,Eq)]
@@ -35,13 +35,14 @@ binary_struct!(WorldEvent {id,tick,at,kind,text});
 
 #[derive(Debug,Clone)]
 pub struct Game {
+    pub objectives:crate::objectives::ObjectiveBook,
     pub work:crate::work::WorkBoard,pub waterworks:crate::waterworks::Waterworks,pub scenario:Option<crate::scenarios::ScenarioState>,
     pub settings:Settings,pub tick:u64,pub catalog:Catalog,pub atlas:Atlas,pub stream:Streaming,pub weather:Weather,
     pub ecology:Ecology,pub economy:Economy,pub society:Society,pub quests:QuestBook,pub player:Player,pub council:crate::civic::Council,
     pub structures:BTreeMap<u64,Structure>,pub loot:BTreeMap<u64,GroundLoot>,pub projectiles:Vec<Projectile>,
     pub water:WaterLedger,pub initial_coins:u64,pub next_id:u64,pub events:Vec<WorldEvent>,pub actions:Vec<RecordedAction>,pub next_sequence:u64,
 }
-binary_struct!(Game {work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
+binary_struct!(Game {objectives,work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
 impl Game {
     pub fn new(settings:Settings)->Result<Self> {Self::with_catalog(settings,Catalog::builtin()?)}
     pub fn with_catalog(settings:Settings,catalog:Catalog)->Result<Self> {
@@ -76,7 +77,7 @@ impl Game {
         let active=stream.active_ids(&atlas);ecology.promote(&atlas,&catalog,&active);
         let initial_water=atlas.total_water();let initial_coins=economy.coin_total()+society.coin_total()+200;
         let council=crate::civic::Council::new(&society,0);
-        let mut game=Self {work:crate::work::WorkBoard::default(),waterworks:crate::waterworks::Waterworks::default(),scenario:None,settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
+        let mut game=Self {objectives:crate::objectives::ObjectiveBook::default(),work:crate::work::WorkBoard::default(),waterworks:crate::waterworks::Waterworks::default(),scenario:None,settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures:BTreeMap::new(),loot:BTreeMap::new(),projectiles:Vec::new(),water:WaterLedger{initial_l:initial_water,..WaterLedger::default()},initial_coins,next_id:10_000_000,
             events:Vec::new(),actions:Vec::new(),next_sequence:0};
         game.emit("arrival","You arrive at Rivermeet. The valley is already at work.",start,None);
@@ -89,7 +90,7 @@ impl Game {
         // Only authoritative state belongs in the hash. Journal segment boundaries do not.
         let mut bytes=Vec::new();RUNTIME_VERSION.encode(&mut bytes);
         macro_rules! fields {($($field:ident),* $(,)?)=>{$(self.$field.encode(&mut bytes);)*};}
-        fields!(work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
+        fields!(objectives,work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures,loot,projectiles,water,initial_coins,next_id,events);
         sim_core::checksum64(bytes)
     }
@@ -173,12 +174,12 @@ impl Game {
                 self.player.inventory=candidate;self.player.crafting.remove(slot as usize);Ok("Ingredients returned.".into())
             }
             Action::Buy{town,item,quantity}=>{
-                self.require_town(town as usize)?;self.can_receive(item,quantity)?;
+                self.trade_plan(town as usize,item,quantity,true)?;
                 let cost=self.economy.buy(town as usize,item,quantity,&mut self.player.inventory,&mut self.player.coins)?;
                 Ok(format!("Bought {quantity} for {cost} copper."))
             }
             Action::Sell{town,item,quantity}=>{
-                self.require_town(town as usize)?;let pay=self.economy.sell(town as usize,item,quantity,&mut self.player.inventory,&mut self.player.coins)?;
+                self.trade_plan(town as usize,item,quantity,false)?;let pay=self.economy.sell(town as usize,item,quantity,&mut self.player.inventory,&mut self.player.coins)?;
                 Ok(format!("Sold {quantity} for {pay} copper."))
             }
             Action::Eat{item}=>{
@@ -285,59 +286,20 @@ impl Game {
         }
     }
     fn gather(&mut self,at:Pos,preferred:Option<ItemId>,quantity:u32)->Result<String> {
-        self.require_near(at,3)?;
-        if quantity==0||quantity>8||self.tick<self.player.gather_ready||self.player.stamina<5 {return Err(Error::invalid("gather needs stamina, a ready tool and quantity 1..=8"));}
-        let cell=self.atlas.index(at).expect("validated position");
-        if let Some(item)=preferred {if item as usize>=self.catalog.items.len() {return Err(Error::invalid("unknown item"));}}
-        if let Some(item)=preferred {
-            let key=self.catalog.items[item as usize].key.clone();
-            if ["milk","egg","wool","honey","fish"].contains(&key.as_str()) {
-                if key=="fish"&&!self.player.equipment.as_ref().is_some_and(|e|self.catalog.items[e.item as usize].key=="net") {return Err(Error::invalid("fishing requires an equipped net"));}
-                let day=self.minute()/1440;
-                let (herd,count)=self.ecology.product_available(&self.atlas,&self.catalog,at,item,quantity,day,true).ok_or_else(||Error::invalid("no reachable animal product is ready"))?;
-                self.can_receive(item,count)?;
-                self.ecology.take_product(&mut self.atlas,&self.catalog,herd,item,count,day)?;
-                self.player.inventory.add(item,count)?;self.economy.ledger.harvested_g+=u64::from(self.catalog.items[item as usize].mass_g)*u64::from(count);
-                self.player.gather_ready=self.tick+30;self.player.stamina-=5;
-                if key=="fish" {self.wear_equipment();}
-                return Ok(format!("Collected {count} {} from an actual cohort.",self.catalog.items[item as usize].name));
-            }
+        use crate::affordances::GatherSource;
+        let p=self.gather_plan(at,preferred,quantity)?;
+        let mass=u64::from(self.catalog.items[p.item as usize].mass_g)*u64::from(p.count);
+        match p.source {
+            GatherSource::Product{herd,day}=>self.ecology.take_product(&mut self.atlas,&self.catalog,herd,p.item,p.count,day)?,
+            GatherSource::Plant=>{self.ecology.harvest_plant(&mut self.atlas,&self.catalog,at,Some(p.item),p.count)?;}
+            GatherSource::Water=>{self.atlas.cells[p.cell].surface_l-=u64::from(p.count);self.water.harvested_l+=u64::from(p.count);self.stream.reconcile(&self.atlas);}
+            GatherSource::Mineral(mineral)=>self.atlas.cells[p.cell].geology.extract(mineral,mass)?,
         }
-        let water_id=self.catalog.item_id("water")?;
-        let plant=self.atlas.cells[cell].plants.iter().find_map(|p| {
-            let item=self.catalog.plants[p.species as usize].harvest;
-            let mass=u64::from(self.catalog.items[item as usize].mass_g);
-            if preferred.is_none_or(|id|id==item)&&p.biomass_g>=mass {Some((item,(p.biomass_g/mass).min(u64::from(quantity)) as u32))}else{None}
-        });
-        let (item,count,source)=if preferred==Some(water_id) {
-            (water_id,self.atlas.cells[cell].surface_l.min(u64::from(quantity)) as u32,1u8)
-        } else if let Some((item,n))=plant {(item,n,0)}
-        else if let Some(item)=preferred {
-            let key=self.catalog.items[item as usize].key.as_str();
-            let mineral=crate::geology::Mineral::from_item(key)
-                .ok_or_else(||Error::invalid("that resource is not available here"))?;
-            if ["iron_ore","copper_ore","tin_ore","coal"].contains(&key)&&!self.player.equipment.as_ref().is_some_and(|e|self.catalog.items[e.item as usize].key=="pickaxe") {return Err(Error::invalid("ore extraction requires an equipped pickaxe"));}
-            let mass=u64::from(self.catalog.items[item as usize].mass_g);
-            (item,(self.atlas.cells[cell].geology.available(mineral)/mass).min(u64::from(quantity)) as u32,2)
-        } else {return Err(Error::invalid("there is nothing ready to gather here"));};
-        if self.council.forest_protection&&self.catalog.items[item as usize].key=="log"&&self.economy.nearest(at,256).is_some() {
-            return Err(Error::invalid("the forest protection ordinance forbids local logging"));
-        }
-        if count==0 {return Err(Error::invalid("the resource stock is depleted"));}self.can_receive(item,count)?;
-        let mass=u64::from(self.catalog.items[item as usize].mass_g)*u64::from(count);
-        match source {
-            0=>{let _=self.ecology.harvest_plant(&mut self.atlas,&self.catalog,at,Some(item),count)?;}
-            1=>{self.atlas.cells[cell].surface_l-=u64::from(count);self.water.harvested_l+=u64::from(count);self.stream.reconcile(&self.atlas);}
-            _=>{
-                let mineral=crate::geology::Mineral::from_item(&self.catalog.items[item as usize].key)
-                    .ok_or_else(||Error::invalid("invalid extraction source"))?;
-                self.atlas.cells[cell].geology.extract(mineral,mass)?;
-                if mineral.needs_pickaxe() {self.wear_equipment();}
-            }
-        }
-        self.player.inventory.add(item,count)?;self.player.stamina-=5;self.player.gather_ready=self.tick+30;
+        self.player.inventory.add(p.item,p.count)?;
+        if p.wear {self.wear_equipment();}
+        self.player.stamina-=5;self.player.gather_ready=self.tick+30;
         self.economy.ledger.harvested_g+=mass;
-        Ok(format!("Gathered {count} {}.",self.catalog.items[item as usize].name))
+        Ok(format!("Gathered {} {}.",p.count,self.catalog.items[p.item as usize].name))
     }
     fn chest_transfer(&mut self,id:u64,item:ItemId,quantity:u32,withdraw:bool)->Result<String> {
         if quantity==0||quantity>10000 {return Err(Error::invalid("storage quantity must be 1..=10000"));}
@@ -371,6 +333,7 @@ impl Game {
         self.player.reputation=(self.player.reputation+15).min(1000);
         if let Some(person)=self.society.person_mut(1_000_000+c.town as u64*30) {person.player_trust=(person.player_trust+20).min(1000);}
         let contract=self.quests.find_mut(id).expect("validated contract");contract.escrow=0;contract.status=ContractStatus::Completed;
+        self.objectives.contract_completed(id,self.tick);
         self.emit("contract",&format!("Completed: {}.",c.title),self.player.position.tile(),Some(c.town));
         let minute=self.minute();self.quests.update(&mut self.economy,&self.catalog,minute);Ok(format!("Contract complete. Paid {} copper.",c.reward))
     }
@@ -435,6 +398,7 @@ impl Game {
         let minute=self.minute();self.stream.sync_totals(&mut self.atlas);
         self.weather.step(&mut self.atlas,minute,&mut self.water);
         self.waterworks.minute(&mut self.atlas);
+        self.objectives.irrigated(&self.waterworks,&self.atlas,self.tick);
         self.ecology.minute(&mut self.atlas,&self.catalog,&self.weather,minute,&mut self.water);
         // Market water collection moves ground water into item inventories; no hidden source.
         let before=self.atlas.total_water();
@@ -443,7 +407,8 @@ impl Game {
             town.workers_active=self.society.people.iter().filter(|p|p.settlement==i&&p.hp>0&&p.intent==Intent::Work
                 &&p.position.tile().distance2(p.workplace)<=16&&!assignments.contains_key(&p.id)).count() as u16;
         }
-        self.economy.minute(&mut self.atlas,&self.catalog,&mut self.ecology,minute,self.council.forest_protection);
+        let arrivals=self.economy.minute(&mut self.atlas,&self.catalog,&mut self.ecology,minute,self.council.forest_protection);
+        for arrival in &arrivals {self.objectives.delivered(arrival,self.tick);}
         let after=self.atlas.total_water();if before>=after {self.water.harvested_l+=before-after;}
         self.society.minute_with_work(&self.atlas,&self.stream,&mut self.economy,&self.catalog,&self.weather,minute,self.player.position,self.player.wanted,&assignments);
         let gates=self.structures.values().filter(|s|s.kind==BuildKind::Gate&&!s.open).filter_map(|s|self.atlas.index(s.at)).collect();
@@ -620,7 +585,7 @@ impl Game {
         if self.settings.seed!=self.atlas.seed||self.settings.size_m!=self.atlas.size_m||self.settings.active_radius!=self.stream.radius||self.tick>u64::MAX-1_000_000 {return Err(Error::invalid("inconsistent world settings or time"));}
         if self.player.hp>100||self.player.stamina>100||self.player.hunger>1000||self.player.wanted>1000||self.atlas.index(self.player.position.tile()).is_none()||!(-1..=1).contains(&self.player.dx)||!(-1..=1).contains(&self.player.dy) {return Err(Error::invalid("invalid player state"));}
         self.player.inventory.validate(&self.catalog)?;
-        self.validate_work()?;
+        self.validate_work()?;self.objectives.validate(self)?;
         if let Some(scenario)=&self.scenario {scenario.validate(self)?;}
         if self.player.crafting.len()>4||self.structures.len()>10000||self.loot.len()>100_000||self.projectiles.len()>128||self.events.len()>256||self.actions.len()>MAX_ACTIONS {return Err(Error::invalid("entity budget exceeded"));}
         if self.player.spare_equipment.len()>32 {return Err(Error::invalid("equipment rack exceeds budget"));}

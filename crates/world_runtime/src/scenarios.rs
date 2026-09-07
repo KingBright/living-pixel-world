@@ -27,11 +27,15 @@ impl ScenarioState {
 }
 
 #[derive(Debug, Clone)]
+enum GoalDefinition { Work, Delivery{road:usize,to:usize,item:String,quantity:u64}, Irrigation{litres:u64}, Contract{id:u64} }
+
+#[derive(Debug, Clone)]
 pub struct ScenarioDefinition {
     key: String, title: String, briefing: String, source: String, supplier: usize,
     roads: Option<u16>, road_overrides: Vec<(usize, u16)>, focus_kind: String,
     focus_index: usize, objective: String, surface_l: Option<u64>, soil_l: Option<u64>,
     supplies: Vec<(String, u32)>, stock_moves: Vec<(usize,usize,String,u32)>,
+    goals: Vec<(String,String,GoalDefinition)>,
 }
 fn number<T: std::str::FromStr>(s: &str) -> Result<T> {
     s.parse().map_err(|_| Error::invalid(format!("invalid scenario number: {s}")))
@@ -41,7 +45,7 @@ impl ScenarioDefinition {
         if source.len() > MAX_SCENARIO_BYTES { return Err(Error::invalid("scenario definition exceeds 64 KiB")); }
         let mut d = Self { key: String::new(), title: String::new(), briefing: String::new(), source: source.into(),
             supplier: 0, roads: None, road_overrides: Vec::new(), focus_kind: String::new(), focus_index: 0,
-            objective: String::new(), surface_l: None, soil_l: None, supplies: Vec::new(), stock_moves: Vec::new() };
+            objective: String::new(), surface_l: None, soil_l: None, supplies: Vec::new(), stock_moves: Vec::new(),goals:Vec::new() };
         let mut seen = BTreeSet::new();
         let mut road_ids = BTreeSet::new();
         for (line, text) in source.lines().enumerate() {
@@ -49,7 +53,7 @@ impl ScenarioDefinition {
             if text.is_empty() || text.starts_with('#') { continue; }
             let fields: Vec<_> = text.split('\t').collect();
             let key = fields[0];
-            if key != "supplies" && key != "road" && key != "stock_move" && !seen.insert(key) {
+            if key != "goal" && key != "supplies" && key != "road" && key != "stock_move" && !seen.insert(key) {
                 return Err(Error::invalid(format!("duplicate scenario key at line {}: {key}", line+1)));
             }
             match fields.as_slice() {
@@ -57,6 +61,10 @@ impl ScenarioDefinition {
                 ["key", value] => d.key = (*value).into(),
                 ["title", value] => d.title = (*value).into(),
                 ["briefing", value] => d.briefing = (*value).into(),
+                ["goal", id, "work", title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Work)),
+                ["goal", id, "delivery", road, to, item, quantity, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Delivery{road:number(road)?,to:number(to)?,item:(*item).into(),quantity:number(quantity)?})),
+                ["goal", id, "irrigation", litres, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Irrigation{litres:number(litres)?})),
+                ["goal", id, "contract", contract, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Contract{id:number(contract)?})),
                 ["supplier", value] => d.supplier = number(value)?,
                 ["roads", value] => d.roads = Some(number(value)?),
                 ["road", index, state] => {
@@ -94,6 +102,14 @@ impl ScenarioDefinition {
         }
         if d.objective == "repair" && d.focus_kind != "road" {
             return Err(Error::invalid("road-repair objectives require a road focus"));
+        }
+        let mut goal_keys=BTreeSet::new();
+        if d.goals.len()>16 {return Err(Error::invalid("scenario goal budget exceeded"));}
+        for (key,title,condition) in &d.goals {
+            let target=match condition {GoalDefinition::Delivery{quantity,..}=>*quantity,GoalDefinition::Irrigation{litres}=>*litres,_=>1};
+            if key.is_empty()||key.len()>64||!key.chars().all(|c|c.is_ascii_lowercase()||c.is_ascii_digit()||c=='-')||!goal_keys.insert(key)||title.is_empty()||title.len()>256||target==0||target>1_000_000_000 {
+                return Err(Error::invalid("invalid or duplicate scenario goal"));
+            }
         }
         Ok(d)
     }
@@ -177,6 +193,21 @@ impl ScenarioDefinition {
         g.stream.ensure(&mut g.atlas, spawn)?;
         g.ecology.promote(&g.atlas, &g.catalog, &g.stream.active_ids(&g.atlas));
         g.economy.refresh_prices(&g.catalog);
+        use crate::objectives::Condition;
+        if self.goals.is_empty() {
+            g.objectives.add("work","Complete the configured project",Condition::Work{spec:objective},g.tick,0)?;
+        }
+        for (key,title,definition) in &self.goals {
+            let condition=match definition {
+                GoalDefinition::Work=>Condition::Work{spec:objective},
+                GoalDefinition::Delivery{road,to,item,quantity}=>Condition::Delivery{
+                    road:g.economy.roads.get(*road).ok_or_else(||Error::invalid("unknown goal road"))?.id,to:*to,item:g.catalog.item_id(item)?,quantity:*quantity},
+                GoalDefinition::Irrigation{litres}=>Condition::Irrigation{at:focus,litres:*litres},
+                GoalDefinition::Contract{id}=>Condition::Contract{id:*id},
+            };
+            let baseline=if matches!(condition,Condition::Irrigation{..}) {g.waterworks.at_cell(&g.atlas,focus).map_or(0,|c|c.transferred_l)}else{0};
+            g.objectives.add(key,title,condition,g.tick,baseline)?;
+        }
         g.scenario = Some(ScenarioState { key: self.key, title: self.title, briefing: self.briefing,
             source: self.source, objective, focus, supplier: self.supplier });
         let briefing = g.scenario.as_ref().expect("configured scenario").briefing.clone();

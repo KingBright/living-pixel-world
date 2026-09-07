@@ -5,7 +5,7 @@ use world_runtime::{Game,Settings,Error,Result};
 use world_runtime::{content::Catalog,protocol::{self,Request},storage::{self,ReplayTape,ReplayBudget}};
 use world_view::{Frame,UiState};
 
-const USAGE:&str="Living Pixel World 0.5 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR --scenario NAME_OR_TSV\nAll query/mutation replies are one JSON object per line. No shell execution.\nUse the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
+const USAGE:&str="Living Pixel World 0.6 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR --scenario NAME_OR_TSV\nAll query/mutation replies are one JSON object per line. No shell execution.\nRead-only offer ACTION and goals explain decisions. until-goal KEY MAX_MINUTES advances with a finite budget. Use the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
 
 #[derive(Default)]
 struct Arguments {positional:Vec<String>,values:BTreeMap<String,String>,flags:BTreeSet<String>}
@@ -49,6 +49,17 @@ impl Session {
                 let target=self.game.tick.checked_add(ticks).ok_or_else(||Error::invalid("tick overflow"))?;
                 storage::advance_to(&mut self.game,target)?;Ok(format!("Advanced {ticks} ticks."))
             }
+            Request::AwaitGoal{key,ticks}=>{
+                let target=self.game.tick.checked_add(ticks).ok_or_else(||Error::invalid("tick overflow"))?;
+                loop {
+                    if self.game.objectives.entries.iter().any(|o|o.key==key&&o.completed_tick.is_some()) {return Ok(format!("Observed goal {key} at tick {}.",self.game.tick));}
+                    if self.game.tick>=target {
+                        let hint=self.game.objectives.entries.iter().find(|o|o.key==key).map_or("Goal missing".into(),|o|world_runtime::interaction_protocol::goal_hint(&self.game,o,false));
+                        return Err(Error::invalid(format!("goal {key} not reached within the explicit budget; world remains at tick {}. {hint}",self.game.tick)));
+                    }
+                    self.game.advance((target-self.game.tick).min(120))?;
+                }
+            }
             Request::Query(args)=>protocol::query(&self.game,&args),
             Request::Save(path)=>Ok(format!("Saved generation {}.",storage::save(Path::new(&path),&self.game)?)),
             Request::Load(path)=>{
@@ -60,7 +71,9 @@ impl Session {
             Request::Replay(path)=>{ReplayTape::capture(self.base.clone(),self.start_sequence,&self.game)?.write(Path::new(&path))?;Ok("Wrote bounded recording with its starting snapshot.".into())}
             Request::Verify=>{self.game.validate()?;Ok("Structural, water and currency invariants hold for this state.".into())}
             Request::Assert(condition)=>{
-                let holds=match condition.as_str() {"water"=>self.game.water.residual(self.game.atlas.total_water())==0,"coins"=>self.game.coin_total()==self.game.initial_coins,"alive"=>self.game.player.hp>0,"work"=>!self.game.work.orders.is_empty()&&self.game.work.orders.values().all(|j|j.status==world_runtime::work::WorkStatus::Completed),"irrigation"=>self.game.waterworks.channels.values().any(|c|c.transferred_l>0),_=>return Err(Error::invalid("unknown assertion"))};
+                let holds=match condition.as_str() {"water"=>self.game.water.residual(self.game.atlas.total_water())==0,"coins"=>self.game.coin_total()==self.game.initial_coins,"goals"=>self.game.objectives.all_complete(),"alive"=>self.game.player.hp>0,"work"=>!self.game.work.orders.is_empty()&&self.game.work.orders.values().all(|j|j.status==world_runtime::work::WorkStatus::Completed),"irrigation"=>self.game.waterworks.channels.values().any(|c|c.transferred_l>0),key if key.starts_with("goal:")=>self.game.objectives.entries.iter().any(|o|o.key==&key[5..]&&o.completed_tick.is_some()),
+                    key if key.starts_with("pending:")=>self.game.objectives.entries.iter().any(|o|o.key==&key[8..]&&o.completed_tick.is_none()),
+                    _=>return Err(Error::invalid("unknown assertion"))};
                 if !holds {return Err(Error::invalid(format!("assertion failed: {condition}")));}Ok(format!("Assertion holds: {condition}"))
             }
         }
@@ -68,7 +81,7 @@ impl Session {
     fn line(&mut self,line:&str)->Result<()> {
         let Some(request)=protocol::parse(&self.game,line)? else {return Ok(());};
         if let Request::Query(args)=&request {if args.first().is_some_and(|x|x=="status") {println!("{{\"ok\":true,\"state\":{}}}",protocol::status(&self.game));return Ok(());}}
-        if let Request::Query(args)=&request {if args.first().is_some_and(|x|world_runtime::work_protocol::structured(x)) {
+        if let Request::Query(args)=&request {if args.first().is_some_and(|x|protocol::structured(x)) {
             let data=protocol::query(&self.game,args)?;
             println!("{{\"ok\":true,\"tick\":{},\"data\":{}}}",self.game.tick,data);return Ok(());
         }}

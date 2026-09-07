@@ -1,3 +1,13 @@
+# v0.6 additions
+
+`offer ACTION` is a read-only JSON preview for buy/sell/gather/work/build/repair. The existing executable command syntax follows offer. Nested offer or arbitrary queries are rejected. Input lines are bounded to 16 KiB. `observed_tick`/`observed_sequence` do not authorize a later mutation.
+
+`goals` returns JSON with type, progress/target, completion tick, evidence and English/Chinese hints. J in the native client displays the same observations. `until-goal KEY MAX_GAME_MINUTES` advances normal authority with a maximum of 1,000,000 ticks per request. Timeout is an error, not fabricated success; the already-advanced world is retained in an interactive session. `assert goals`, `assert goal:KEY` and `assert pending:KEY` test durable objective state.
+
+Save/replay version is 6. Older commands remain as documented below; historical version comments do not override the current format. See docs/INTERACTION_OUTCOMES.zh-CN.md for scope.
+
+---
+
 # Runtime 5 additions
 
 World creation accepts `--scenario river-crossing`, `--scenario dry-fields`, or a UTF-8 TSV path. It is mutually exclusive with `--load`. Configuring a scene never bypasses normal play permissions; instrumentation still requires a sandbox world.

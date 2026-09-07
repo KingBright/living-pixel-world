@@ -1,28 +1,17 @@
-# Contributor / agent instructions
+# Contributor and agent rules
 
-- All owned executable game, simulation, client and authoring logic is Rust. Do not add Python/JS/Lua gameplay, a web client or a second authoritative simulation.
-- Read `docs/REQUIREMENTS.zh-CN.md` and `docs/SOURCE_STATUS.zh-CN.md` and `docs/LIVING_SYSTEMS.zh-CN.md` before changing scope. Original design aspirations are not all implemented. Preserve this distinction.
-- Playable authority is `world_runtime::Game`. Commands, replay, native input and CLI must share `Action`. Presentation takes read-only state.
-- Root Cargo workspace is std/local-only; the native application is deliberately a separate Cargo workspace. Run both build paths. Do not invent third-party lockfile checksums; resolve and commit a real native lockfile.
-- Root entry commands: `cargo fmt --all`; `cargo test --workspace --locked --offline`; `cargo clippy --workspace --all-targets --locked --offline`. Native: `cargo build --manifest-path apps/world_client/Cargo.toml`, then optional `--features audio`.
-- Initial candidate was not compiled/tested. Record real results, toolchain/OS and exact command. Never carry forward candidate text as evidence of a passing test.
-- Preserve stable ids, deterministic ordering and fixed tick phase order. Wall clock and renderer randomness cannot enter authority. Test batching and reload equivalence when adding a cache.
-- Resource transfer must debit its source and credit its destination exactly once. Contract and caravan escrow are owned funds. Craft ingredients are owned by a pending job. Keep checked capacity and no-reward-repeat behavior.
-- New authoritative fields require codec/schema/version review, checksum coverage, corruption constraints and a test. Avoid silent incompatible save interpretation.
-- No `todo!`, `unimplemented!` or decorative empty modules presented as complete features. Prefer a small real integrated implementation and state remaining product scope honestly.
-- Existing RON examples are design artifacts; TSV is the active content format. Do not assume a RON compiler exists.
-- Do not push main or change remote repositories without an explicit target and authorization. This artifact has not been pushed anywhere.
+All owned game/client/authoring runtime remains Rust. Do not introduce a Python, JavaScript, Lua or GDScript gameplay runtime. Read docs/REQUIREMENTS.zh-CN.md, docs/SOURCE_STATUS.zh-CN.md, docs/INTERACTION_OUTCOMES.zh-CN.md and docs/REUSABLE_WORK.zh-CN.md.
 
-- Runtime v4 has new snapshot and action schemas. Never reinterpret v3 bytes as v4 or overwrite older save slots by changing headers.
-- New demographic ids include deceased records. Births mint no coins; estates settle once. Nominee slates persist for the term and ballots are one per player per term.
-- Survey, item uses, dialogue and policy menus issue Actions. Keep their daily guards and material transfers in the runtime, not only in UI checks.
-- AsyncSaver moves serialized bytes to a disk worker; it does not own a live Game. Consume acknowledgements before reporting save success, and flush before load/checkpoint/exit. Never break another writer's lock.
+The current runtime gate is BLOCKED, not passed. No rustc/cargo was present during authoring. Run actual build, tests, formatting, lint and native smoke before expanding large domain scope. Record commands, compiler/OS, stdout/stderr and exit codes. Test declarations and static JSON reports are not pass evidence.
 
-## 0.5 work and scenario rules
+Game is the only authority. UI/CLI preview uses interaction_preview; authoritative submission replans. Do not authorize with observed tick/sequence or reuse a stale preview's inventory/price. Preserve Action tags and deterministic scheduling.
 
-- Read `docs/REUSABLE_WORK.zh-CN.md`. Do not add scene-name branches to ongoing simulation. Scene TSV is fresh-world configuration, not executable gameplay.
-- Build/RepairRoad already delegate to work. Do not restore an instant-build or free-repair bypass. Shared reservation is `resources::transfer_all`.
-- Successful previews are stale immediately; submit revalidates. Resources belong to an inventory owner, job escrow, or an explicit sink. Cancellation leaves a claimable escrow and earned wages are never clawed back.
-- NPC jobs use existing needs/navigation and must not also generate workshop productivity or workshop pay. Irrigation moves existing same-region reservoirs; bridge completion cannot set prices or synthesize delivery.
-- Runtime version is 5. No version-4 migrator exists. Include new authority in schema, validation, hash and replay. Keep original DESIGN and REQUIREMENTS unchanged.
-- This candidate has not been compiled, Rust-tested or launched. Static checks and bundle verification are different evidence. Never mark the GitHub partial upload complete based on this local bundle.
+Objectives observe typed domain outcomes. They do not spawn goods, water or payments, or change prices to complete stories. Consume newly committed arrival facts before display history can evict them. Preserve sequence deduplication, cumulative irrigation baselines and completed evidence in saves. Raw receipt ring scans cannot reconstruct long-lived progress.
+
+Root workspace is std/local-only; native window/audio/font dependencies are isolated in apps/world_client. Do not invent native lockfile entries. Only use local-system fonts supplied by the host; do not commit or redistribute font binaries. English is the fallback; critical Chinese hints are not full localization.
+
+Snapshot/replay runtime version 6 is incompatible with version 5. No migrator exists. Use new save paths. Canonical fields require codec/hash/validation updates and tests. Distinguish money/material escrow from rewards, and preserve failure/cancel semantics.
+
+Do not refactor the whole project into empty crates, add a global event bus or a general scripting DSL for this slice. Keep mature-game requirements intact while testing reuse in multiple data configurations.
+
+No GitHub write occurred for this version. Do not label a local commit/bundle as a remote push. Use only an explicitly authorized target, and never merge an incomplete import as a complete game.

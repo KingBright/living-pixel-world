@@ -1,3 +1,11 @@
+# v0.6 provenance update
+
+Based on the full mounted v0.5 bundle, commit `1b70a0212ba119d4d00895fad2bcff7c12555e9c`, tree `263e170fabe4fd8a00199ac1348d7866249aafbb`. Source edits and documentation are local. Original requirements, design and catalog files remain byte-identical. Selected v0.5 documentation was retained under docs/archive/v0.5; earlier source history remains in the Git bundle.
+
+A real command attempt found no compiler; execution_attempts_v0_6.json is environment evidence only, not a Rust test result. Source_checks_v0_6.json is lexical/file checking, not syntax/type checking. No runtime screenshots were generated. Font loading code references local system files but no font file is included. No credentials, build products or secondary-language runtime were added. No GitHub or Library changes occurred.
+
+---
+
 # v0.5 provenance update
 
 Developed in this chat from the mounted complete v0.4 bundle, commit `9a86f1fe12f48f50e92b17e6a0877fb2801988a6` and tree `fe9c35d9d326d62ba1f0c4e0117df222f0f6917f`, with the v0.4 source ZIP retained for comparison. This work does not use the incomplete remote PR as its source baseline.

@@ -1,45 +1,27 @@
-# 0.5 validation ledger
+# v0.6 validation record
 
-Date: 2026-09-07. Evidence categories are intentionally separate.
+## Executed in this authoring environment
 
-## Executed source/file checks
+Command discovery and execution were attempted using the commands preserved in `verification/execution_attempts_v0_6.json`. The operating system returned executable-not-found for rustc/cargo. No Rust compiler, formatter, linter, test executable or native window started. A previous shell-level cargo attempt exited 127; it is not a Rust test exit result.
 
-`verification/source_checks_v0_5.json` records lexical string/comment/delimiter scanning over 46 Rust files; field-name correspondence for 54 macro-serialized structs; encoding, decoding and dispatch correspondence for 49 Action tags; retention of tags 0 through 40; TOML parsing and local workspace/lock/include/module paths; initial-scene TSV grammar/item references; original design/catalog byte equality; and Git whitespace diff checks.
+Text-only checks in `verification/source_checks_v0_6.json` cover balanced lexical delimiters, explicit serialized-struct fields/order, module/include paths, TOML and local path dependencies, root package versions, unchanged Action tags, unchanged original requirements/catalog data, and git diff whitespace checks. They do not parse Rust grammar, resolve types, compile macros or execute semantics.
 
-These are Python text/file checks, not a Rust parser, semantic checker, compiler or gameplay execution. No passing Rust result may be inferred from them. The source contains 143 test declarations, 38 more than 0.4, and 8062 Rust lines. Counts are inventory, not a maturity measure.
+## Pending execution
 
-## Written regression coverage, not executed results
+169 test declarations are present, including 26 new tests. None executed in this environment. The native dependency lock graph was not resolved. No native launch, screenshot, sound, cross-platform recording comparison, performance measurement or long-run result exists for this version.
 
-New declarations cover duplicate resource aggregation, transactional rollback on late overflow, valid two-owner transfer; read-only previews, stale inputs, reserved materials, duplicate sites; manual pause/resume, batching, mid-job snapshot and future equivalence; cancellation and refund idempotence, full-backpack escrow retention; completion idempotence, live hazard blocking and missing stable target; worker eligibility, wages, cancelled wages and avoiding duplicate workshop wage/productivity; road effect isolation, actual cargo dispatch/transit/arrival; installed irrigation without water creation, transfer capacity, dry source and disabled channels; scene suppliers, third data configuration, both scene replays; codec tags, invalid escrow/progress, old-version rejection; read-only project UI and disabled unavailable choices.
+Controlled regression fixtures and natural trial scenarios are different. The former adjust their initial climate or construct real-debit in-transit cargo to isolate a domain boundary. The latter run the ordinary world and may fail an explicit goal-time budget. Neither class was executed here. Tests do not justify a claim that natural river-crossing or dry-fields is balanced or always completable.
 
-Some tests deliberately isolate `advance_work` or a logistics minute without advancing all systems. Others use full `Game::advance`, save and ReplayTape with controlled starting weather. Neither is a long-running natural world test. Scene scripts leave natural weather/needs enabled and can reveal blocking rather than forcing success.
+## Repeatable entry points
 
-## Not executed
+Run `cargo build --workspace --locked --offline`, `cargo test --workspace --locked --offline --no-fail-fast`, `cargo fmt --all` (review its diff), and `cargo clippy --workspace --all-targets --locked --offline`.
 
-- Rust parse/type check, compilation, all 143 Rust tests, rustfmt or clippy.
-- Native dependency resolution and lockfile generation; native build or window launch.
-- Real screenshots, visual/audio/input acceptance or benchmark/performance measurements.
-- GitHub Actions, cross-platform byte comparison, save crash-recovery, soak or world balance.
+`rustc --edition=2024 tools/validate.rs -o lpw-validate` builds a std-only evidence runner. Run it from the project root with optional `--native`. It creates a new `out/validation` directory, preserves stdout/stderr and exit status, and writes an incomplete report between commands. It will not claim passed if a process could not start or any check failed. It does not erase old evidence automatically.
 
-`rustc`, `cargo`, `rustfmt` and `clippy-driver` were not found. Official toolchain retrieval attempts were unsuccessful. Tool absence is not evidence that code compiles; all possible compile/test failures remain open.
+The root CI runs build/tests and natural scenario scripts, and the Linux native job opens a real window under Xvfb. The native smoke writes `passed:true` only after all assertions and save/replay checks complete. Screenshots are generated by the actual runtime, not by an illustration generator. This workflow is configuration only and has not run on GitHub in this turn.
 
-## Reproduction commands on a Rust host
+## Human gate still required
 
-```sh
-cargo fmt --all
-cargo test --workspace --locked --offline
-cargo clippy --workspace --all-targets --locked --offline
-cargo run --release --locked --offline -p world_cli -- run examples/bridge-work.lpw --scenario river-crossing --size 1024 --radius 0
-cargo run --release --locked --offline -p world_cli -- run examples/irrigation-work.lpw --scenario dry-fields --size 1024 --radius 0
-cargo run --release --locked --offline -p world_cli -- run examples/work-refund.lpw --scenario dry-fields --size 1024 --radius 0
-cargo run --release --locked --offline -p world_cli -- replay out/bridge-work.lpwr
-cargo run --release --locked --offline -p world_cli -- replay out/irrigation-work.lpwr
-cargo run --release --locked --offline -p world_cli -- replay out/work-refund.lpwr
-cargo build --manifest-path apps/world_client/Cargo.toml
-```
+Physical WASD/diagonal movement, focus-loss pause/resume, UI overflow/legibility, high-DPI windows, font fallback and optional audio require real platform testing. The smoke report explicitly marks physical keyboard testing and visual approval false even when its synthetic checks pass. Closed-game offline evolution is not implemented.
 
-Use unused save paths. Preserve natural-scene failure logs rather than editing outcomes into a pass. Diagnose whether weather, reachability, economy, worker needs or a code defect caused the result. Resolve the native lockfile on a real toolchain before claiming reproducible native builds.
-
-## Package evidence
-
-The final external delivery record describes ZIP integrity, source-manifest checks, local commit/tree and independent Git-bundle restoration. These checks are file delivery evidence only and never substitute for the unexecuted items above. Historical records are under `docs/archive/v0.4/` and prior versioned JSON reports.
+Final ZIP SHA-256, source tree, manifest and bundle restoration facts are recorded in the external delivery JSON after packaging, separately from runtime evidence.

@@ -21,3 +21,7 @@
 *.slot0
 *.slot1
 *.tmp-*
+
+# Local Rust validation-runner binaries.
+/lpw-validate
+/lpw-validate.exe

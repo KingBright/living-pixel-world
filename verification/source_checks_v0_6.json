@@ -1,0 +1,1016 @@
+{
+  "version": "0.6.0-source-candidate",
+  "date": "2026-09-07T15:11:33.635180+00:00",
+  "base_commit": "1b70a0212ba119d4d00895fad2bcff7c12555e9c",
+  "rust_files": 55,
+  "rust_lines": 8845,
+  "test_declarations": 169,
+  "checks_executed": {
+    "lexical_delimiters": [
+      "apps/world_client/src/fonts.rs",
+      "apps/world_client/src/main.rs",
+      "apps/world_client/src/smoke.rs",
+      "crates/hydrology/src/lib.rs",
+      "crates/sim_core/src/lib.rs",
+      "crates/simulation/src/journal.rs",
+      "crates/simulation/src/lib.rs",
+      "crates/simulation/tests/scenarios.rs",
+      "crates/world_cli/src/main.rs",
+      "crates/world_headless/src/main.rs",
+      "crates/world_headless/src/pixels.rs",
+      "crates/world_model/src/lib.rs",
+      "crates/world_runtime/src/actions.rs",
+      "crates/world_runtime/src/affordances.rs",
+      "crates/world_runtime/src/civic.rs",
+      "crates/world_runtime/src/codec.rs",
+      "crates/world_runtime/src/content.rs",
+      "crates/world_runtime/src/demography.rs",
+      "crates/world_runtime/src/ecology.rs",
+      "crates/world_runtime/src/economy.rs",
+      "crates/world_runtime/src/game.rs",
+      "crates/world_runtime/src/geology.rs",
+      "crates/world_runtime/src/interaction_protocol.rs",
+      "crates/world_runtime/src/interactions.rs",
+      "crates/world_runtime/src/lib.rs",
+      "crates/world_runtime/src/navigation.rs",
+      "crates/world_runtime/src/objectives.rs",
+      "crates/world_runtime/src/protocol.rs",
+      "crates/world_runtime/src/quests.rs",
+      "crates/world_runtime/src/resources.rs",
+      "crates/world_runtime/src/scenarios.rs",
+      "crates/world_runtime/src/society.rs",
+      "crates/world_runtime/src/storage.rs",
+      "crates/world_runtime/src/streaming.rs",
+      "crates/world_runtime/src/terrain.rs",
+      "crates/world_runtime/src/types.rs",
+      "crates/world_runtime/src/waterworks.rs",
+      "crates/world_runtime/src/weather.rs",
+      "crates/world_runtime/src/work.rs",
+      "crates/world_runtime/src/work_protocol.rs",
+      "crates/world_runtime/src/work_runtime.rs",
+      "crates/world_runtime/tests/acceptance.rs",
+      "crates/world_runtime/tests/interaction_outcomes.rs",
+      "crates/world_runtime/tests/living_systems.rs",
+      "crates/world_runtime/tests/work_acceptance.rs",
+      "crates/world_view/src/audio.rs",
+      "crates/world_view/src/lib.rs",
+      "crates/world_view/src/text.rs",
+      "crates/world_view/src/work_ui.rs",
+      "crates/world_view/tests/interaction_ui.rs",
+      "crates/world_view/tests/read_only.rs",
+      "crates/world_view/tests/work_ui.rs",
+      "crates/worldgen/src/drainage.rs",
+      "crates/worldgen/src/lib.rs",
+      "tools/validate.rs"
+    ],
+    "serialized_structs": [
+      {
+        "file": "crates/world_runtime/src/actions.rs",
+        "name": "RecordedAction",
+        "fields": [
+          "tick",
+          "sequence",
+          "action"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/civic.rs",
+        "name": "Council",
+        "fields": [
+          "citizenship",
+          "player_faction",
+          "standing",
+          "ballot",
+          "term",
+          "public_relief",
+          "forest_protection",
+          "last_results",
+          "nominees",
+          "relief_units",
+          "donated_coins",
+          "last_daily"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "Item",
+        "fields": [
+          "key",
+          "name",
+          "mass_g",
+          "base_price",
+          "nutrition",
+          "perish_days",
+          "durability",
+          "group"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "Recipe",
+        "fields": [
+          "key",
+          "name",
+          "station",
+          "minutes",
+          "inputs",
+          "outputs"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "PlantDef",
+        "fields": [
+          "key",
+          "name",
+          "habitats",
+          "min_temp",
+          "max_temp",
+          "moisture",
+          "growth_g_day",
+          "fire_resistance",
+          "harvest",
+          "mature_g",
+          "form"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "AnimalDef",
+        "fields": [
+          "key",
+          "name",
+          "habitats",
+          "diet",
+          "mass_g",
+          "food_g_day",
+          "birth_permille",
+          "hp",
+          "fear",
+          "product"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "AnchorDef",
+        "fields": [
+          "key",
+          "title",
+          "objective",
+          "item",
+          "quantity",
+          "prerequisite",
+          "reward",
+          "description"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "name": "Catalog",
+        "fields": [
+          "items",
+          "recipes",
+          "plants",
+          "animals",
+          "anchors",
+          "fingerprint"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "name": "EcologyLedger",
+        "fields": [
+          "primary_growth_g",
+          "sown_g",
+          "grazed_g",
+          "predation_g",
+          "respired_g",
+          "carcass_g",
+          "birth_mass_g",
+          "fire_loss_g",
+          "detoxified_g"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "name": "Herd",
+        "fields": [
+          "id",
+          "species",
+          "cell",
+          "members",
+          "next_serial",
+          "reserve_g",
+          "birth_credit",
+          "disease",
+          "injuries",
+          "product_day",
+          "product_used_g"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "name": "Animal",
+        "fields": [
+          "id",
+          "herd",
+          "position",
+          "hp",
+          "frightened_until",
+          "attack_ready",
+          "direction"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "name": "Ecology",
+        "fields": [
+          "herds",
+          "active",
+          "ledger"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Building",
+        "fields": [
+          "id",
+          "settlement",
+          "kind",
+          "origin",
+          "width",
+          "height",
+          "door",
+          "station",
+          "condition"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "ProductionJob",
+        "fields": [
+          "recipe",
+          "batches",
+          "due_minute",
+          "reserved"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Settlement",
+        "fields": [
+          "id",
+          "name",
+          "center",
+          "cell",
+          "tier",
+          "treasury",
+          "inventory",
+          "prices",
+          "jobs",
+          "population",
+          "prosperity",
+          "unrest",
+          "workers_active",
+          "stations",
+          "recipes",
+          "histories"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Road",
+        "fields": [
+          "id",
+          "from",
+          "to",
+          "cells",
+          "bridge_cell",
+          "condition",
+          "length_m"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Caravan",
+        "fields": [
+          "id",
+          "road",
+          "from",
+          "to",
+          "item",
+          "quantity",
+          "escrow",
+          "remaining_minutes",
+          "waiting"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "DeliveryReceipt",
+        "fields": [
+          "sequence",
+          "caravan",
+          "minute",
+          "road_id",
+          "from",
+          "to",
+          "item",
+          "quantity",
+          "payment"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Polity",
+        "fields": [
+          "name",
+          "leader",
+          "tax_permille",
+          "legitimacy",
+          "election_day"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "name": "Economy",
+        "fields": [
+          "settlements",
+          "buildings",
+          "roads",
+          "caravans",
+          "polity",
+          "next_caravan",
+          "ledger",
+          "deliveries",
+          "next_delivery"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Settings",
+        "fields": [
+          "seed",
+          "size_m",
+          "active_radius",
+          "sandbox"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Equipment",
+        "fields": [
+          "item",
+          "durability"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Player",
+        "fields": [
+          "position",
+          "dx",
+          "dy",
+          "facing",
+          "hp",
+          "stamina",
+          "hunger",
+          "coins",
+          "inventory",
+          "equipment",
+          "spare_equipment",
+          "crafting",
+          "sleeping",
+          "attack_ready",
+          "swing_tick",
+          "dodge_until",
+          "invulnerable_until",
+          "gather_ready",
+          "wanted",
+          "reputation",
+          "defeated",
+          "visited",
+          "deaths",
+          "surveys",
+          "light_until"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Structure",
+        "fields": [
+          "id",
+          "kind",
+          "at",
+          "health",
+          "open",
+          "footprint",
+          "inventory"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "GroundLoot",
+        "fields": [
+          "id",
+          "at",
+          "inventory",
+          "owner"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Projectile",
+        "fields": [
+          "id",
+          "position",
+          "vx",
+          "vy",
+          "damage",
+          "expires"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "WorldEvent",
+        "fields": [
+          "id",
+          "tick",
+          "at",
+          "kind",
+          "text"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "name": "Game",
+        "fields": [
+          "objectives",
+          "work",
+          "waterworks",
+          "scenario",
+          "settings",
+          "tick",
+          "catalog",
+          "atlas",
+          "stream",
+          "weather",
+          "ecology",
+          "economy",
+          "society",
+          "quests",
+          "player",
+          "council",
+          "structures",
+          "loot",
+          "projectiles",
+          "water",
+          "initial_coins",
+          "next_id",
+          "events",
+          "actions",
+          "next_sequence"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/geology.rs",
+        "name": "Deposit",
+        "fields": [
+          "mineral",
+          "initial_g",
+          "remaining_g",
+          "extracted_g"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/geology.rs",
+        "name": "Strata",
+        "fields": [
+          "rock",
+          "deposits"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/objectives.rs",
+        "name": "Objective",
+        "fields": [
+          "key",
+          "title",
+          "condition",
+          "created_tick",
+          "baseline",
+          "progress",
+          "completed_tick",
+          "evidence"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/objectives.rs",
+        "name": "ObjectiveBook",
+        "fields": [
+          "entries",
+          "delivery_cursor"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/quests.rs",
+        "name": "Contract",
+        "fields": [
+          "id",
+          "title",
+          "description",
+          "goal",
+          "town",
+          "target",
+          "target_id",
+          "item",
+          "quantity",
+          "reward",
+          "escrow",
+          "status",
+          "prerequisite",
+          "deadline_minute",
+          "authored"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/quests.rs",
+        "name": "QuestBook",
+        "fields": [
+          "contracts",
+          "next_id",
+          "discovered"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/scenarios.rs",
+        "name": "ScenarioState",
+        "fields": [
+          "key",
+          "title",
+          "briefing",
+          "source",
+          "objective",
+          "focus",
+          "supplier"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "name": "Memory",
+        "fields": [
+          "minute",
+          "kind",
+          "subject",
+          "value",
+          "text"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "name": "Npc",
+        "fields": [
+          "id",
+          "name",
+          "appearance",
+          "settlement",
+          "household",
+          "kin",
+          "occupation",
+          "position",
+          "home",
+          "workplace",
+          "hp",
+          "hunger",
+          "fatigue",
+          "courage",
+          "coins",
+          "inventory",
+          "intent",
+          "destination",
+          "path",
+          "memories",
+          "relationships",
+          "player_trust",
+          "attack_ready",
+          "birth_day",
+          "parents",
+          "spouse",
+          "generation",
+          "culture",
+          "faction",
+          "death_day",
+          "estate_settled",
+          "birth_ready_day",
+          "last_contact_day"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "name": "Society",
+        "fields": [
+          "people",
+          "last_event_id",
+          "next_person_id",
+          "last_demography_day",
+          "births",
+          "deaths"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "name": "TileEdit",
+        "fields": [
+          "elevation_dm",
+          "flags"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "name": "DormantWater",
+        "fields": [
+          "total_l",
+          "nonzero"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "name": "Streaming",
+        "fields": [
+          "active",
+          "dormant",
+          "edits",
+          "centre",
+          "radius"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "name": "PlantPatch",
+        "fields": [
+          "species",
+          "biomass_g",
+          "capacity_g",
+          "age_days",
+          "growth_remainder",
+          "seed_bank"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "name": "Cell",
+        "fields": [
+          "elevation_dm",
+          "spill_dm",
+          "base_temperature",
+          "climate_moisture",
+          "fertility",
+          "habitat",
+          "downstream",
+          "accumulation",
+          "surface_l",
+          "soil_l",
+          "snow_l",
+          "ice_l",
+          "pollutant_g",
+          "fire",
+          "plants",
+          "geology",
+          "dead_organic_g"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "name": "Atlas",
+        "fields": [
+          "seed",
+          "size_m",
+          "side",
+          "cells"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "name": "Pos",
+        "fields": [
+          "x",
+          "y"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "name": "Position",
+        "fields": [
+          "x",
+          "y"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "name": "Inventory",
+        "fields": [
+          "stacks"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "name": "MaterialLedger",
+        "fields": [
+          "harvested_g",
+          "produced_g",
+          "consumed_g",
+          "process_waste_g",
+          "spoiled_g",
+          "burned_g"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "name": "WaterLedger",
+        "fields": [
+          "initial_l",
+          "rain_l",
+          "injected_l",
+          "evaporated_l",
+          "ocean_out_l",
+          "harvested_l",
+          "returned_l"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/waterworks.rs",
+        "name": "IrrigationChannel",
+        "fields": [
+          "id",
+          "origin_job",
+          "at",
+          "enabled",
+          "transferred_l",
+          "last_transfer_l"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/waterworks.rs",
+        "name": "Waterworks",
+        "fields": [
+          "channels"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/weather.rs",
+        "name": "WeatherCell",
+        "fields": [
+          "temperature",
+          "humidity",
+          "pressure",
+          "cloud",
+          "wind_x",
+          "wind_y",
+          "kind",
+          "rain_remainder_um",
+          "evaporation_remainder_um"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/weather.rs",
+        "name": "Weather",
+        "fields": [
+          "side",
+          "block_chunks",
+          "cells"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "name": "WorkOrder",
+        "fields": [
+          "id",
+          "spec",
+          "at",
+          "title",
+          "cost",
+          "reserved",
+          "labor_ticks",
+          "progress_ticks",
+          "status",
+          "created_tick",
+          "ended_tick",
+          "hired_npc",
+          "hire_ticks",
+          "wage_escrow",
+          "wage_paid",
+          "last_block",
+          "result_id"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "name": "WorkReceipt",
+        "fields": [
+          "sequence",
+          "tick",
+          "job",
+          "kind",
+          "amount"
+        ]
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "name": "WorkBoard",
+        "fields": [
+          "orders",
+          "player_active",
+          "receipts",
+          "next_receipt"
+        ]
+      }
+    ],
+    "include_paths": [
+      "assets/catalog/items.tsv",
+      "assets/catalog/recipes.tsv",
+      "assets/catalog/plants.tsv",
+      "assets/catalog/animals.tsv",
+      "assets/catalog/anchors.tsv",
+      "assets/scenarios/river-crossing.tsv",
+      "assets/scenarios/dry-fields.tsv",
+      "assets/scenarios/dry-fields.tsv",
+      "assets/scenarios/dry-fields.tsv",
+      "assets/scenarios/community-garden.tsv"
+    ],
+    "module_paths": [
+      {
+        "parent": "apps/world_client/src/main.rs",
+        "name": "fonts"
+      },
+      {
+        "parent": "apps/world_client/src/main.rs",
+        "name": "smoke"
+      },
+      {
+        "parent": "crates/simulation/src/lib.rs",
+        "name": "journal"
+      },
+      {
+        "parent": "crates/world_headless/src/main.rs",
+        "name": "pixels"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "actions"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "affordances"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "interaction_protocol"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "objectives"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "codec"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "content"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "civic"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "interactions"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "ecology"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "demography"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "economy"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "game"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "geology"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "navigation"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "quests"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "society"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "storage"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "streaming"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "terrain"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "types"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "weather"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "protocol"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "resources"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "work"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "work_protocol"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "work_runtime"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "waterworks"
+      },
+      {
+        "parent": "crates/world_runtime/src/lib.rs",
+        "name": "scenarios"
+      },
+      {
+        "parent": "crates/world_view/src/lib.rs",
+        "name": "work_ui"
+      },
+      {
+        "parent": "crates/world_view/src/lib.rs",
+        "name": "text"
+      },
+      {
+        "parent": "crates/world_view/src/lib.rs",
+        "name": "audio"
+      },
+      {
+        "parent": "crates/worldgen/src/lib.rs",
+        "name": "drainage"
+      }
+    ],
+    "toml_and_local_dependencies": true,
+    "root_package_versions": true,
+    "git_diff_check": true,
+    "original_requirements_and_catalog_unchanged": [
+      "docs/DESIGN.md",
+      "docs/REQUIREMENTS.zh-CN.md",
+      "docs/CONTENT_SCHEMA.md",
+      "assets/catalog/items.tsv",
+      "assets/catalog/plants.tsv",
+      "assets/catalog/animals.tsv",
+      "assets/catalog/recipes.tsv",
+      "assets/catalog/anchors.tsv"
+    ],
+    "action_enum_unchanged": true,
+    "no_todo_macros": true
+  },
+  "checks_not_executed": [
+    "Rust syntax parsing",
+    "Rust type checking",
+    "Rust compilation",
+    "Rust tests",
+    "rustfmt",
+    "clippy",
+    "native dependency resolution",
+    "native window smoke",
+    "visual review",
+    "cross-platform execution",
+    "natural scenario outcomes"
+  ],
+  "warning": "Lexical delimiter and field correspondence checks do not prove Rust syntax, type safety or correct execution. No Rust test ran."
+}

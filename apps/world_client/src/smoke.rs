@@ -1,0 +1,46 @@
+//! Bounded native-window smoke path. Synthetic host input is not physical keyboard testing.
+use super::*;
+fn ensure(condition:bool,message:&str)->Result<()> {if condition{Ok(())}else{Err(Error::invalid(message))}}
+fn present(window:&mut Window,game:&Game,ui:&UiState,frame:&mut Frame)->std::result::Result<(),Box<dyn std::error::Error>> {
+    world_view::render(game,ui,frame);window.update_with_buffer(&frame.pixels,WIDTH,HEIGHT)?;Ok(())
+}
+pub(super) fn run(cfg:&Config,dir:&Path)->std::result::Result<(),Box<dyn std::error::Error>> {
+    // Exclusive directory creation prevents overwriting a prior report or touching normal saves.
+    if let Some(parent)=dir.parent(){if !parent.as_os_str().is_empty(){fs::create_dir_all(parent)?;}}
+    fs::create_dir(dir)?;
+    let mut game=Game::new_scenario(cfg.settings,cfg.scenario.as_deref().unwrap_or("dry-fields"))?;
+    let mut window=Window::new("Living Pixel World native acceptance smoke",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..Default::default()})?;
+    window.set_target_fps(60);let mut ui=UiState::default();let mut frame=Frame::new();
+    if !cfg.english {if let Some(font)=fonts::load(cfg.font.as_deref())? {ui.chinese=true;frame.set_text_rasterizer(Box::new(font));}}
+    let mut recording=Recording::new(&game)?;let mut saver=storage::AsyncSaver::new()?;let save=dir.join("world");
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("01-world.bmp"))?;
+    let initial=game.player.position;let mut moved=false;
+    for (dx,dy) in [(1,0),(0,1),(-1,0),(0,-1)] {
+        game.command(Action::Move{dx,dy})?;game.advance(2)?;game.command(Action::Move{dx:0,dy:0})?;
+        if game.player.position!=initial {moved=true;break;}
+    }
+    ensure(moved,"native smoke: all four movement directions were blocked")?;
+    key(&mut game,&mut ui,Key::V,&save,&mut recording,&mut saver)?;
+    let action=game.scenario_action()?;
+    ui.selection=world_view::menu_entries(&game,&ui).iter().position(|e|e.action==Some(action)).ok_or_else(||Error::invalid("native smoke: scenario start row is not enabled"))?;
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("02-offer.bmp"))?;
+    key(&mut game,&mut ui,Key::Enter,&save,&mut recording,&mut saver)?;
+    let id=*game.work.orders.keys().next_back().ok_or_else(||Error::invalid("native smoke: Enter did not create work"))?;
+    for _ in 0..12 {game.advance(1)?;present(&mut window,&game,&ui,&mut frame)?;}
+    ensure(game.work.orders[&id].progress_ticks>0,"native smoke: manual work did not advance")?;
+    key(&mut game,&mut ui,Key::P,&save,&mut recording,&mut saver)?;ensure(ui.paused,"native smoke: P did not pause")?;
+    let tick=game.tick;for _ in 0..3 {present(&mut window,&game,&ui,&mut frame)?;}ensure(game.tick==tick,"rendering advanced authority")?;
+    key(&mut game,&mut ui,Key::N,&save,&mut recording,&mut saver)?;ensure(ui.paused&&game.tick==tick+1,"single-step changed more than one tick")?;
+    key(&mut game,&mut ui,Key::F5,&save,&mut recording,&mut saver)?;saver.flush()?;
+    let saved=game.checksum();game.advance(2)?;
+    key(&mut game,&mut ui,Key::F9,&save,&mut recording,&mut saver)?;ensure(game.checksum()==saved,"native smoke: save/load state mismatch")?;
+    key(&mut game,&mut ui,Key::J,&save,&mut recording,&mut saver)?;
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("03-goals.bmp"))?;
+    game.validate()?;
+    // F9 starts a new segment. Advance and capture it explicitly to check normal replay integration.
+    game.advance(3)?;let tape=ReplayTape::capture(recording.base.clone(),recording.sequence,&game)?;
+    let replay=tape.play(storage::ReplayBudget::default())?;ensure(replay.checksum()==game.checksum(),"native replay diverged")?;
+    tape.write(&dir.join("smoke.lpwr"))?;
+    fs::write(dir.join("report.json"),format!("{{\"passed\":true,\"native_window\":true,\"synthetic_host_input\":true,\"physical_keyboard_tested\":false,\"visual_quality_approved\":false,\"chinese_font_loaded\":{},\"movement\":true,\"menu_submit\":true,\"pause_and_step\":true,\"save_load\":true,\"replay\":true,\"checksum\":\"{:016x}\"}}",ui.chinese,game.checksum()))?;
+    println!("Native smoke completed: {}",dir.display());Ok(())
+}

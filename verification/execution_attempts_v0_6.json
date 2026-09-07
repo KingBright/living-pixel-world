@@ -1,0 +1,86 @@
+{
+  "timestamp_utc": "2026-09-07T14:58:35.949653+00:00",
+  "working_directory": "/mnt/data/living-pixel-world-v0.6",
+  "rust_tests_executed": false,
+  "native_window_launched": false,
+  "commands": [
+    {
+      "name": "rustc",
+      "argv": [
+        "rustc",
+        "--version"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'rustc'"
+    },
+    {
+      "name": "cargo",
+      "argv": [
+        "cargo",
+        "--version"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "name": "build",
+      "argv": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "name": "test",
+      "argv": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "name": "format",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "name": "native-build",
+      "argv": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml"
+      ],
+      "started": false,
+      "passed": false,
+      "blocked": "executable_not_found",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    }
+  ]
+}

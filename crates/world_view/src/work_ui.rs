@@ -19,16 +19,9 @@ pub(crate) fn entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     if !specs.contains(&irrigation) { specs.push(irrigation); }
     if let Some(kind) = ui.build { specs.push(WorkSpec::Construct { kind, at }); }
     for spec in specs {
-        let p = game.work_preview(spec);
-        let cost = p.cost.stacks.iter().map(|(&item,&count)| format!("{} {}/{}", game.catalog.items[item as usize].key,
-            game.player.inventory.count(item), count)).collect::<Vec<_>>().join(", ");
-        let problems = p.issues.iter().map(|i| i.message.as_str()).collect::<Vec<_>>().join(" ");
-        entries.push(MenuEntry {
-            label: format!("{} {}", if p.allowed() { "START" } else { "BLOCKED" }, p.title),
-            detail: format!("{},{}. Labor {} game min. {}. {}", p.at.x, p.at.y,
-                p.labor_ticks / world_runtime::work::WAGE_TICKS, cost, problems),
-            action: p.allowed().then_some(Action::StartWork { spec }),
-        });
+        let action=Action::StartWork{spec};let p=game.interaction_preview(action).expect("work preview supported");
+        entries.push(MenuEntry{label:format!("{} {}",if p.allowed(){if ui.chinese{"开工"}else{"START"}}else{if ui.chinese{"不可执行"}else{"BLOCKED"}},p.title),
+            detail:p.detail(game,ui.chinese),action:p.allowed().then_some(action)});
     }
     for job in game.work.orders.values().rev().take(12) {
         let block = game.work_block(job.id).map_or("Ready to work.".into(), |i| i.message);

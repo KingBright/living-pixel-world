@@ -21,8 +21,14 @@ jobs:
         run: |
           cargo +1.85.1 fmt --all
           git diff --output=rustfmt.patch
-      - name: Execute core tests
-        run: cargo +1.85.1 test --workspace --locked --offline
+      - name: Build complete local workspace
+        run: cargo +1.85.1 build --workspace --locked --offline
+      - name: Execute core tests and retain output
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p out
+          cargo +1.85.1 test --workspace --locked --offline --no-fail-fast 2>&1 | tee out/rust-tests.log
       - name: Lint findings
         run: cargo +1.85.1 clippy --workspace --all-targets --locked --offline
       - name: Validate actual content
@@ -47,6 +53,14 @@ jobs:
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/bridge-work.lpwr
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/irrigation-work.lpwr
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/work-refund.lpwr
+      - name: Natural outcome trials with explicit failure budgets
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/bridge-outcomes.lpw --scenario river-crossing --size 1024 --radius 0 2>&1 | tee out/bridge-outcomes.log
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/irrigation-outcomes.lpw --scenario dry-fields --size 1024 --radius 0 2>&1 | tee out/irrigation-outcomes.log
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/bridge-outcomes.lpwr
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/irrigation-outcomes.lpwr
       - name: Retained fine-water regression
         run: cargo +1.85.1 run --release --locked --offline -p world_headless -- check
       - uses: actions/upload-artifact@v4
@@ -85,16 +99,22 @@ jobs:
       - run: rustup toolchain install 1.85.1 --profile minimal
       - name: Linux platform development libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev pkg-config
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev pkg-config xvfb fonts-noto-cjk
       - name: Resolve native dependency graph for review
         run: cargo +1.85.1 generate-lockfile --manifest-path apps/world_client/Cargo.toml
       - name: Build native host without audio
         run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml
+      - name: Launch real native window under Xvfb
+        if: runner.os == 'Linux'
+        timeout-minutes: 10
+        run: xvfb-run -a cargo +1.85.1 run --locked --manifest-path apps/world_client/Cargo.toml -- --smoke out/native-smoke --size 1024 --radius 0
       - name: Build optional audio host
         run: cargo +1.85.1 build --locked --manifest-path apps/world_client/Cargo.toml --features audio
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: native-lock-${{ matrix.os }}
-          path: apps/world_client/Cargo.lock
+          path: |
+            apps/world_client/Cargo.lock
+            out/native-smoke/
           if-no-files-found: warn

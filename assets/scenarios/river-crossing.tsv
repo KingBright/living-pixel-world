@@ -10,3 +10,5 @@ objective	repair
 supplies	plank	4
 supplies	rope	1
 stock_move	1	0	bread	20
+goal	work	work	Restore the crossing
+goal	arrival	delivery	0	1	bread	1	Receive real bread shipments at settlement 1

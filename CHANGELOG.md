@@ -1,3 +1,7 @@
+# 0.6.0 source candidate
+
+Added shared construction/gather/trade offers with submit-time replanning; persistent typed work/delivery/irrigation/contract outcomes; monotonic arrival observation; scenario-configured goals; structured CLI queries and bounded goal waits; native shared-menu feedback and goal journal; optional host CJK font adapter; bounded native-window smoke and std-only Rust evidence runner. Added 26 test declarations. No Rust or native execution was possible; runtime validation remains blocked. Save/runtime version 6 rejects version 5, with no migrator. No GitHub update.
+
 # 0.5.0 source candidate
 
 Added reusable, escrow-backed work orders; read-only cost/failure previews; manual and paid existing-NPC labor; pause/resume/cancel/refund; persistent work and real-delivery receipts; completion adapters for existing structures and roads; bounded same-region irrigation; data-only scenario creation; V project UI and structured CLI queries. Existing build and road-repair Actions now start work. Existing crafting shares atomic resource reservations.

@@ -1,0 +1,14 @@
+status
+goals
+offer gather water 1
+offer work objective
+work objective
+until-goal work 20
+assert goal:work
+until-goal watering 30
+assert goals
+waterworks
+verify
+save out/irrigation-outcomes
+record out/irrigation-outcomes.lpwr
+render out/irrigation-outcomes.bmp

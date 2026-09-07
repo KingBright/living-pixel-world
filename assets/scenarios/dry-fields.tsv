@@ -10,3 +10,5 @@ surface_l	500000
 soil_l	0
 supplies	plank	2
 supplies	rope	1
+goal	work	work	Install the irrigation channel
+goal	watering	irrigation	1000	Transfer 1000 litres through the channel

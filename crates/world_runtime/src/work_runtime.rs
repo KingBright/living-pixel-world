@@ -394,6 +394,7 @@ impl Game {
         self.release_work_path(npc);
         if self.work.player_active == Some(id) { self.work.player_active = None; }
         self.work.receipt(self.tick, id, ReceiptKind::Completed, result);
+        self.objectives.work_completed(spec,id,result,self.tick);
         let text = match spec {
             WorkSpec::RepairRoad { .. } => format!("Work #{id} restored crossing #{result}. Cargo must still travel before markets receive it."),
             WorkSpec::Irrigation { .. } => format!("Work #{id} installed irrigation #{result}. It can move existing surface water, not create rain."),
