@@ -13,7 +13,7 @@ const PAPER: u32 = 0xebe3cb;
 const ACCENT: u32 = 0x95c9b1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help }
+pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use }
 #[derive(Debug, Clone)]
 pub struct UiState {
     pub panel: Panel,
@@ -25,12 +25,13 @@ pub struct UiState {
     pub speed: u32,
     pub selling: bool,
     pub chest: Option<u64>,
+    pub speaker: Option<u64>,
 }
 impl Default for UiState {
     fn default() -> Self {
         Self { panel: Panel::None, selection: 0, inspect: None,
             message: "The valley does not wait for its visitor. H: controls".into(),
-            build: None, paused: false, speed: 1, selling: false, chest: None }
+            build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None }
     }
 }
 #[derive(Debug, Clone)]
@@ -52,11 +53,57 @@ pub fn menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
             let Some(cell)=game.atlas.index(at) else {return Vec::new();};
             let mut items:std::collections::BTreeSet<u16>=game.atlas.cells[cell].plants.iter().map(|p|game.catalog.plants[p.species as usize].harvest).collect();
-            for key in ["water","stone","clay","iron_ore","copper_ore","tin_ore","coal","sand","salt"] {if let Ok(id)=game.catalog.item_id(key) {items.insert(id);}}
+            if game.atlas.cells[cell].surface_l>0 {if let Ok(id)=game.catalog.item_id("water") {items.insert(id);}}
+            for deposit in &game.atlas.cells[cell].geology.deposits {if deposit.remaining_g>0 {
+                if let Ok(id)=game.catalog.item_id(deposit.mineral.item_key()) {items.insert(id);}
+            }}
             for key in ["milk","egg","wool","honey","fish"] {if let Ok(id)=game.catalog.item_id(key) {
                 if game.ecology.product_available(&game.atlas,&game.catalog,at,id,1,game.minute()/1440,true).is_some(){items.insert(id);}
             }}
             items.into_iter().map(|item|MenuEntry{label:game.catalog.items[item as usize].name.clone(),detail:format!("Target {},{}. Enter: gather one. Mining needs a pickaxe; fishing needs a net.",at.x,at.y),action:Some(Action::Gather{at,item:Some(item),quantity:1})}).collect()
+        }
+        Panel::Use => {
+            let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
+            let mut entries:Vec<_>=game.player.inventory.stacks.iter().filter(|(id,_)|["medicine","cloth","water","compost","torch","oil"].contains(&game.catalog.items[**id as usize].key.as_str())).map(|(&id,&n)|MenuEntry{
+                label:format!("Use {} x{n}",game.catalog.items[id as usize].name),detail:format!("Target {},{}. Watering, healing, compost or light consumes real inventory.",at.x,at.y),action:Some(Action::UseItem{item:id,at})}).collect();
+            entries.push(MenuEntry{label:"Repair equipped item".into(),detail:"Consumes iron, plank or fibre. Most repairs need a workstation.".into(),action:Some(Action::RepairEquipment)});
+            entries
+        }
+        Panel::Gardening => {
+            let at=ui.inspect.filter(|p|p.distance2(game.player.position.tile())<=9).unwrap_or(game.player.position.tile());
+            let Some(cell)=game.atlas.index(at) else {return Vec::new();};
+            game.catalog.plants.iter().enumerate().filter(|(_,p)|p.habitats.contains(&game.atlas.cells[cell].habitat)).map(|(i,p)|MenuEntry{
+                label:format!("Sow {}",p.name),detail:format!("At {},{}. Requires a farm tile and one seed. Temperature range {}..{} deci-C. Growth draws from soil water.",at.x,at.y,p.min_temp,p.max_temp),action:Some(Action::Plant{species:i as u16,at})}).collect()
+        }
+        Panel::Dialogue => {
+            use world_runtime::civic::Topic;
+            let Some(npc)=ui.speaker.and_then(|id|game.society.person(id)) else {return Vec::new();};
+            let mut entries:Vec<_>=[Topic::Greeting,Topic::News,Topic::Work,Topic::Family,Topic::Politics].into_iter().map(|topic|MenuEntry{
+                label:format!("{}: {topic:?}",npc.name),detail:"Replies use the person's state and memories. Trust can improve only once per person per day.".into(),action:Some(Action::Talk{npc:npc.id,topic})}).collect();
+            for (&item,&n) in &game.player.inventory.stacks {
+                entries.push(MenuEntry{label:format!("Give one {} (own {n})",game.catalog.items[item as usize].name),detail:"The recipient owns the item afterward. Repeated small gifts cannot farm same-day trust.".into(),action:Some(Action::Give{npc:npc.id,item,quantity:1})});
+            }
+            entries
+        }
+        Panel::Council => {
+            use world_runtime::civic::{Policy,FACTIONS,PLAYER_CANDIDATE};
+            let c=&game.council;let p=&game.economy.polity;let mut entries=Vec::new();
+            entries.push(MenuEntry{label:format!("Leader {} | election day {} | term {}",p.leader,p.election_day+1,c.term),detail:format!("Tax {}/1000. Citizen {:?}. Faction {:?}. Votes {:?}.",p.tax_permille,c.citizenship,c.player_faction,c.last_results),action:None});
+            if let Some(town)=game.economy.nearest(game.player.position.tile(),32) {
+                if c.citizenship.is_none() {entries.push(MenuEntry{label:"Register citizenship: 10 copper".into(),detail:"Transfers the registration fee to this settlement's treasury.".into(),action:Some(Action::Register{town:town as u16})});}
+                entries.push(MenuEntry{label:"Donate 50 copper".into(),detail:"Actual treasury transfer; lifetime donation reputation is capped.".into(),action:Some(Action::Donate{town:town as u16,coins:50})});
+            }
+            for (i,name) in FACTIONS.iter().enumerate() {entries.push(MenuEntry{label:format!("Join {name}"),detail:"Citizenship required. Faction affinity influences voting preferences.".into(),action:Some(Action::JoinFaction{faction:i as u8})});}
+            entries.push(MenuEntry{label:"Stand for election".into(),detail:"At Rivermeet: citizenship, reputation 20 and no warrant required.".into(),action:Some(Action::StandForElection)});
+            for id in c.candidates(&game.society,&game.player,game.minute()/1440) {
+                let name=if id==PLAYER_CANDIDATE{"You".into()}else{game.society.person(id).map(|p|p.name.clone()).unwrap_or_default()};
+                entries.push(MenuEntry{label:format!("Vote: {name}"),detail:"One ballot per term, at your citizenship settlement. Adults also cast real simulated votes.".into(),action:Some(Action::Vote{candidate:id})});
+            }
+            if p.leader==PLAYER_CANDIDATE {
+                for (policy,value) in [(Policy::PublicRelief,c.public_relief),(Policy::ForestProtection,c.forest_protection)] {entries.push(MenuEntry{label:format!("{policy:?}: {}",if value{"repeal"}else{"enact"}),detail:"Must be at Rivermeet. Relief consumes stored food; forest protection restricts logging.".into(),action:Some(Action::SetPolicy{policy,enabled:!value})});}
+                for tax in [0,10,25,50,100,200] {entries.push(MenuEntry{label:format!("Set levy to {tax}/1000"),detail:"Applied to real NPC purse balances at the next daily collection.".into(),action:Some(Action::SetTax{permille:tax})});}
+            }
+            entries
         }
         Panel::Crafting => game.catalog.recipes.iter().enumerate().map(|(i, d)| {
             let ingredients = d.inputs.iter().map(|&(id, n)| format!("{} {}/{}",game.catalog.items[id as usize].key,game.player.inventory.count(id),n)).collect::<Vec<_>>().join(", ");
@@ -246,7 +293,16 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
     for p in &game.projectiles {let(x,y)=world_to_screen(game,p.position);frame.line(x,y,x-p.vx/8,y-p.vy/8,0xe1d6ae);}
     // Post-processing never feeds back into the simulation.
     let hour=game.minute()%1440/60;let light=match hour {0..=4|21..=23=>440,5|20=>600,6|19=>780,_=>1000};
-    if light<1000 {for px in &mut frame.pixels {*px=shade(*px,light);}}
+    if light<1000 {
+        let (cx,cy)=point(game,game.player.position.tile());
+        let lit=game.player.light_until>game.tick&&game.player.hp>0;let radius=5*TILE;
+        for (i,px) in frame.pixels.iter_mut().enumerate() {
+            let x=i as i32%WIDTH as i32;let y=i as i32/WIDTH as i32;
+            let d2=(x-cx)*(x-cx)+(y-cy)*(y-cy);
+            let local=if lit&&d2<radius*radius {(900*(radius*radius-d2)/(radius*radius)) as u32}else{0};
+            *px=shade(*px,light.max(local));
+        }
+    }
     let weather=game.weather.at(&game.atlas,center);
     if matches!(weather.kind,WeatherKind::Rain|WeatherKind::Drizzle|WeatherKind::Thunderstorm|WeatherKind::Hail|WeatherKind::Snow|WeatherKind::Blizzard) {
         let snow=matches!(weather.kind,WeatherKind::Snow|WeatherKind::Blizzard);
@@ -337,7 +393,7 @@ fn map(game:&Game,f:&mut Frame) {
 }
 fn help(f:&mut Frame) {
     f.rect(130,67,700,408,INK);f.text(156,89,"FIELD GUIDE",ACCENT,2);
-    f.text(156,128,"WASD: WALK       SPACE: ATTACK    SHIFT: DODGE\nG: GATHER MENU   E: INTERACT      RIGHT CLICK: BOW\nI: INVENTORY     C: CRAFT         T: MARKET\nJ: CONTRACTS     M: MAP           H: THIS GUIDE\nB: BUILD MODE    1-7: BUILD TYPE  CLICK: BUILD/INSPECT\nR: REST/WAKE     P: PAUSE         N: SINGLE TICK\nF5: SAVE         F9: LOAD         F6: WRITE REPLAY\nF12: BMP FRAME   +/-: TIME SPEED  ESC: CLOSE PANEL\n\nENTER: SELECT / RESPAWN   TAB: MARKET BUY/SELL\nBACKSPACE: CANCEL FIRST CRAFT OR ABANDON CONTRACT\n\nSIMULATION USES REAL STOCKS AND REAL WATER.\nLOCKED CONTRACTS REQUIRE THEIR PREDECESSOR.\nREWARDS ARE PAID BY THE ISSUING SETTLEMENT.\nTHE TOOL CLIENT IS AN EARLY ART PASS, NOT FINAL ART.",PAPER,1);
+    f.text(156,128,"WASD: WALK       SPACE: ATTACK    SHIFT: DODGE\nG: GATHER MENU   E: INTERACT      RIGHT CLICK: BOW\nI: INVENTORY     C: CRAFT         T: MARKET\nJ: CONTRACTS     M: MAP           H: THIS GUIDE\nO: COUNCIL       U: USE ITEMS     K: SOW SEEDS\nL: SURVEY        E: DIALOGUE      ENTER: ACT\nB: BUILD MODE    1-7: BUILD TYPE  CLICK: BUILD/INSPECT\nR: REST/WAKE     P: PAUSE         N: SINGLE TICK\nF5: SAVE         F9: LOAD         F6: WRITE REPLAY\nF12: BMP FRAME   +/-: TIME SPEED  ESC: CLOSE PANEL\n\nENTER: SELECT / RESPAWN   TAB: MARKET BUY/SELL\nBACKSPACE: CANCEL FIRST CRAFT OR ABANDON CONTRACT\n\nSIMULATION USES REAL STOCKS AND REAL WATER.\nLOCKED CONTRACTS REQUIRE THEIR PREDECESSOR.\nREWARDS ARE PAID BY THE ISSUING SETTLEMENT.\nTHE TOOL CLIENT IS AN EARLY ART PASS, NOT FINAL ART.",PAPER,1);
 }
 
 // A small self-authored bitmap alphabet. No font assets or platform font dependency.

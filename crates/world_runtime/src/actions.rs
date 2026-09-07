@@ -14,6 +14,10 @@ pub enum Action {
     Deposit {chest:u64,item:ItemId,quantity:u32},Withdraw {chest:u64,item:ItemId,quantity:u32},
     Loot {id:u64},Rest {sleeping:bool},Respawn,Ignite {at:Pos},
     Pour {at:Pos,litres:u32},Rain {millimetres:u16},Teleport {at:Pos},EditHeight {at:Pos,elevation_dm:i16},
+    Talk {npc:u64,topic:crate::civic::Topic},Give {npc:u64,item:ItemId,quantity:u32},
+    Register {town:u16},JoinFaction {faction:u8},StandForElection,Vote {candidate:u64},
+    SetTax {permille:u16},SetPolicy {policy:crate::civic::Policy,enabled:bool},Donate {town:u16,coins:u64},
+    UseItem {item:ItemId,at:Pos},Plant {species:SpeciesId,at:Pos},RepairEquipment,Survey {at:Pos},
 }
 impl Binary for Action {
     fn encode(&self,out:&mut Vec<u8>) {
@@ -30,6 +34,12 @@ impl Binary for Action {
             Self::Loot{id}=>fields!(20u8,id),Self::Rest{sleeping}=>fields!(21u8,sleeping),Self::Respawn=>22u8.encode(out),
             Self::Ignite{at}=>fields!(23u8,at),Self::Pour{at,litres}=>fields!(24u8,at,litres),Self::Rain{millimetres}=>fields!(25u8,millimetres),
             Self::Teleport{at}=>fields!(26u8,at),Self::EditHeight{at,elevation_dm}=>fields!(27u8,at,elevation_dm),
+            Self::Talk{npc,topic}=>fields!(28u8,npc,topic),Self::Give{npc,item,quantity}=>fields!(29u8,npc,item,quantity),
+            Self::Register{town}=>fields!(30u8,town),Self::JoinFaction{faction}=>fields!(31u8,faction),Self::StandForElection=>32u8.encode(out),
+            Self::Vote{candidate}=>fields!(33u8,candidate),Self::SetTax{permille}=>fields!(34u8,permille),
+            Self::SetPolicy{policy,enabled}=>fields!(35u8,policy,enabled),Self::Donate{town,coins}=>fields!(36u8,town,coins),
+            Self::UseItem{item,at}=>fields!(37u8,item,at),Self::Plant{species,at}=>fields!(38u8,species,at),
+            Self::RepairEquipment=>39u8.encode(out),Self::Survey{at}=>fields!(40u8,at),
         }
     }
     fn decode(r:&mut Reader<'_>)->Result<Self> {
@@ -43,6 +53,13 @@ impl Binary for Action {
             18=>Self::Deposit{chest:u64::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},19=>Self::Withdraw{chest:u64::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},
             20=>Self::Loot{id:u64::decode(r)?},21=>Self::Rest{sleeping:bool::decode(r)?},22=>Self::Respawn,23=>Self::Ignite{at:Pos::decode(r)?},
             24=>Self::Pour{at:Pos::decode(r)?,litres:u32::decode(r)?},25=>Self::Rain{millimetres:u16::decode(r)?},26=>Self::Teleport{at:Pos::decode(r)?},27=>Self::EditHeight{at:Pos::decode(r)?,elevation_dm:i16::decode(r)?},
+            28=>Self::Talk{npc:u64::decode(r)?,topic:crate::civic::Topic::decode(r)?},
+            29=>Self::Give{npc:u64::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},
+            30=>Self::Register{town:u16::decode(r)?},31=>Self::JoinFaction{faction:u8::decode(r)?},32=>Self::StandForElection,
+            33=>Self::Vote{candidate:u64::decode(r)?},34=>Self::SetTax{permille:u16::decode(r)?},
+            35=>Self::SetPolicy{policy:crate::civic::Policy::decode(r)?,enabled:bool::decode(r)?},
+            36=>Self::Donate{town:u16::decode(r)?,coins:u64::decode(r)?},37=>Self::UseItem{item:u16::decode(r)?,at:Pos::decode(r)?},
+            38=>Self::Plant{species:u16::decode(r)?,at:Pos::decode(r)?},39=>Self::RepairEquipment,40=>Self::Survey{at:Pos::decode(r)?},
             _=>return Err(Error::invalid("unknown command tag")),
         })
     }

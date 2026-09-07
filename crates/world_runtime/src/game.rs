@@ -2,7 +2,7 @@ use std::collections::{BTreeMap,BTreeSet};
 use crate::{actions::*,binary_struct,codec::Binary,content::{Catalog,Diet},ecology::{Ecology,Herd},economy::{self,Economy,ProductionJob},navigation::walkable,
     quests::{ContractStatus,Goal,QuestBook},society::{Intent,Memory,Society},streaming::{self,Streaming,TileEdit},terrain::*,types::*,weather::Weather,Error,Result};
 
-pub const RUNTIME_VERSION:u32=3;
+pub const RUNTIME_VERSION:u32=4;
 pub const MAX_ACTIONS:usize=100_000;
 
 #[derive(Debug,Clone,PartialEq,Eq)]
@@ -17,9 +17,9 @@ pub struct Player {
     pub position:Position,pub dx:i8,pub dy:i8,pub facing:Pos,pub hp:u16,pub stamina:u16,pub hunger:u16,pub coins:u64,
     pub inventory:Inventory,pub equipment:Option<Equipment>,pub spare_equipment:Vec<Equipment>,pub crafting:Vec<ProductionJob>,pub sleeping:bool,
     pub attack_ready:u64,pub swing_tick:Option<u64>,pub dodge_until:u64,pub invulnerable_until:u64,pub gather_ready:u64,
-    pub wanted:u16,pub reputation:i16,pub defeated:BTreeSet<EntityId>,pub visited:BTreeSet<usize>,pub deaths:u32,
+    pub wanted:u16,pub reputation:i16,pub defeated:BTreeSet<EntityId>,pub visited:BTreeSet<usize>,pub deaths:u32,pub surveys:BTreeSet<usize>,pub light_until:u64,
 }
-binary_struct!(Player {position,dx,dy,facing,hp,stamina,hunger,coins,inventory,equipment,spare_equipment,crafting,sleeping,attack_ready,swing_tick,dodge_until,invulnerable_until,gather_ready,wanted,reputation,defeated,visited,deaths});
+binary_struct!(Player {position,dx,dy,facing,hp,stamina,hunger,coins,inventory,equipment,spare_equipment,crafting,sleeping,attack_ready,swing_tick,dodge_until,invulnerable_until,gather_ready,wanted,reputation,defeated,visited,deaths,surveys,light_until});
 #[derive(Debug,Clone,PartialEq,Eq)]
 pub struct Structure {pub id:u64,pub kind:BuildKind,pub at:Pos,pub health:u16,pub open:bool,pub footprint:Vec<(Pos,i16)>,pub inventory:Inventory}
 binary_struct!(Structure {id,kind,at,health,open,footprint,inventory});
@@ -36,11 +36,11 @@ binary_struct!(WorldEvent {id,tick,at,kind,text});
 #[derive(Debug,Clone)]
 pub struct Game {
     pub settings:Settings,pub tick:u64,pub catalog:Catalog,pub atlas:Atlas,pub stream:Streaming,pub weather:Weather,
-    pub ecology:Ecology,pub economy:Economy,pub society:Society,pub quests:QuestBook,pub player:Player,
+    pub ecology:Ecology,pub economy:Economy,pub society:Society,pub quests:QuestBook,pub player:Player,pub council:crate::civic::Council,
     pub structures:BTreeMap<u64,Structure>,pub loot:BTreeMap<u64,GroundLoot>,pub projectiles:Vec<Projectile>,
     pub water:WaterLedger,pub initial_coins:u64,pub next_id:u64,pub events:Vec<WorldEvent>,pub actions:Vec<RecordedAction>,pub next_sequence:u64,
 }
-binary_struct!(Game {settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
+binary_struct!(Game {settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
 impl Game {
     pub fn new(settings:Settings)->Result<Self> {Self::with_catalog(settings,Catalog::builtin()?)}
     pub fn with_catalog(settings:Settings,catalog:Catalog)->Result<Self> {
@@ -70,11 +70,12 @@ impl Game {
         if let Some(c)=quests.contracts.iter_mut().find(|c|c.goal==Goal::Hunt) {c.target=atlas.centre(den_cell);c.target_id=wolf_id;}
         if let Some(c)=quests.contracts.iter().find(|c|c.goal==Goal::Clean) {if let Some(i)=atlas.index(c.target) {atlas.cells[i].pollutant_g=1_000_000;}}
         let player=Player {position:Position::at(start),dx:0,dy:0,facing:Pos::new(0,1),hp:100,stamina:100,hunger:100,coins:200,inventory,equipment:None,spare_equipment:Vec::new(),crafting:Vec::new(),sleeping:false,
-            attack_ready:0,swing_tick:None,dodge_until:0,invulnerable_until:0,gather_ready:0,wanted:0,reputation:0,defeated:BTreeSet::new(),visited:BTreeSet::new(),deaths:0};
+            attack_ready:0,swing_tick:None,dodge_until:0,invulnerable_until:0,gather_ready:0,wanted:0,reputation:0,defeated:BTreeSet::new(),visited:BTreeSet::new(),deaths:0,surveys:BTreeSet::new(),light_until:0};
         stream.ensure(&mut atlas,start)?;
         let active=stream.active_ids(&atlas);ecology.promote(&atlas,&catalog,&active);
         let initial_water=atlas.total_water();let initial_coins=economy.coin_total()+society.coin_total()+200;
-        let mut game=Self {settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,
+        let council=crate::civic::Council::new(&society,0);
+        let mut game=Self {settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures:BTreeMap::new(),loot:BTreeMap::new(),projectiles:Vec::new(),water:WaterLedger{initial_l:initial_water,..WaterLedger::default()},initial_coins,next_id:10_000_000,
             events:Vec::new(),actions:Vec::new(),next_sequence:0};
         game.emit("arrival","You arrive at Rivermeet. The valley is already at work.",start,None);
@@ -87,7 +88,7 @@ impl Game {
         // Only authoritative state belongs in the hash. Journal segment boundaries do not.
         let mut bytes=Vec::new();RUNTIME_VERSION.encode(&mut bytes);
         macro_rules! fields {($($field:ident),* $(,)?)=>{$(self.$field.encode(&mut bytes);)*};}
-        fields!(settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,
+        fields!(settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures,loot,projectiles,water,initial_coins,next_id,events);
         sim_core::checksum64(bytes)
     }
@@ -98,10 +99,10 @@ impl Game {
         if self.events.len()>256 {self.events.remove(0);}
         self.society.remember(at,town,Memory{minute:self.minute(),kind:kind.into(),subject:id,value:0,text:text.into()});
     }
-    fn require_near(&self,at:Pos,metres:i64)->Result<()> {
+    pub(crate) fn require_near(&self,at:Pos,metres:i64)->Result<()> {
         if self.atlas.index(at).is_none()||self.player.position.tile().distance2(at)>metres*metres {Err(Error::invalid("target is out of reach"))}else{Ok(())}
     }
-    fn require_town(&self,town:usize)->Result<()> {
+    pub(crate) fn require_town(&self,town:usize)->Result<()> {
         let s=self.economy.settlements.get(town).ok_or_else(||Error::invalid("unknown settlement"))?;self.require_near(s.center,32)
     }
     pub fn has_station(&self,station:&str)->bool {
@@ -115,7 +116,7 @@ impl Game {
         self.player.equipment.iter().chain(&self.player.spare_equipment).map(|e|u64::from(self.catalog.items[e.item as usize].mass_g)).sum()
     }
     pub fn carried_mass(&self)->u64 {self.catalog.inventory_mass(&self.player.inventory)+self.equipment_mass()}
-    fn can_receive(&self,item:ItemId,n:u32)->Result<()> {
+    pub(crate) fn can_receive(&self,item:ItemId,n:u32)->Result<()> {
         let def=self.catalog.items.get(item as usize).ok_or_else(||Error::invalid("unknown item"))?;
         if !self.player.inventory.can_add(item,n)||self.carried_mass().saturating_add(u64::from(n)*u64::from(def.mass_g))>self.carry_limit() {return Err(Error::invalid("backpack capacity exceeded"));}Ok(())
     }
@@ -129,6 +130,19 @@ impl Game {
     }
     fn apply(&mut self,action:&Action)->Result<String> {
         match *action {
+            Action::Talk{npc,topic}=>self.converse(npc,topic),
+            Action::Give{npc,item,quantity}=>self.give_item(npc,item,quantity),
+            Action::Register{town}=>self.register_citizen(town as usize),
+            Action::JoinFaction{faction}=>self.join_faction(faction),
+            Action::StandForElection=>self.stand_for_election(),
+            Action::Vote{candidate}=>self.vote(candidate),
+            Action::SetTax{permille}=>self.set_tax(permille),
+            Action::SetPolicy{policy,enabled}=>self.set_policy(policy,enabled),
+            Action::Donate{town,coins}=>self.donate(town as usize,coins),
+            Action::UseItem{item,at}=>self.use_item(item,at),
+            Action::Plant{species,at}=>self.plant_seed(species,at),
+            Action::RepairEquipment=>self.repair_equipment(),
+            Action::Survey{at}=>self.survey(at),
             Action::Move{dx,dy}=>{
                 if !(-1..=1).contains(&dx)||!(-1..=1).contains(&dy) {return Err(Error::invalid("movement axes must be -1, 0, or 1"));}
                 self.player.dx=dx;self.player.dy=dy;if dx!=0||dy!=0 {self.player.facing=Pos::new(i32::from(dx),i32::from(dy));self.player.sleeping=false;}
@@ -150,11 +164,11 @@ impl Game {
             Action::Buy{town,item,quantity}=>{
                 self.require_town(town as usize)?;self.can_receive(item,quantity)?;
                 let cost=self.economy.buy(town as usize,item,quantity,&mut self.player.inventory,&mut self.player.coins)?;
-                self.player.reputation=(self.player.reputation+1).min(1000);Ok(format!("Bought {quantity} for {cost} copper."))
+                Ok(format!("Bought {quantity} for {cost} copper."))
             }
             Action::Sell{town,item,quantity}=>{
                 self.require_town(town as usize)?;let pay=self.economy.sell(town as usize,item,quantity,&mut self.player.inventory,&mut self.player.coins)?;
-                self.player.reputation=(self.player.reputation+1).min(1000);Ok(format!("Sold {quantity} for {pay} copper."))
+                Ok(format!("Sold {quantity} for {pay} copper."))
             }
             Action::Eat{item}=>{
                 let def=self.catalog.items.get(item as usize).ok_or_else(||Error::invalid("unknown item"))?;
@@ -291,18 +305,26 @@ impl Game {
         } else if let Some((item,n))=plant {(item,n,0)}
         else if let Some(item)=preferred {
             let key=self.catalog.items[item as usize].key.as_str();
-            let mineral=["stone","clay","iron_ore","copper_ore","tin_ore","coal","sand","salt"].contains(&key);
-            if !mineral {return Err(Error::invalid("that resource is not available here"));}
+            let mineral=crate::geology::Mineral::from_item(key)
+                .ok_or_else(||Error::invalid("that resource is not available here"))?;
             if ["iron_ore","copper_ore","tin_ore","coal"].contains(&key)&&!self.player.equipment.as_ref().is_some_and(|e|self.catalog.items[e.item as usize].key=="pickaxe") {return Err(Error::invalid("ore extraction requires an equipped pickaxe"));}
             let mass=u64::from(self.catalog.items[item as usize].mass_g);
-            (item,(self.atlas.cells[cell].mineral_g/mass).min(u64::from(quantity)) as u32,2)
+            (item,(self.atlas.cells[cell].geology.available(mineral)/mass).min(u64::from(quantity)) as u32,2)
         } else {return Err(Error::invalid("there is nothing ready to gather here"));};
+        if self.council.forest_protection&&self.catalog.items[item as usize].key=="log"&&self.economy.nearest(at,256).is_some() {
+            return Err(Error::invalid("the forest protection ordinance forbids local logging"));
+        }
         if count==0 {return Err(Error::invalid("the resource stock is depleted"));}self.can_receive(item,count)?;
         let mass=u64::from(self.catalog.items[item as usize].mass_g)*u64::from(count);
         match source {
             0=>{let _=self.ecology.harvest_plant(&mut self.atlas,&self.catalog,at,Some(item),count)?;}
             1=>{self.atlas.cells[cell].surface_l-=u64::from(count);self.water.harvested_l+=u64::from(count);self.stream.reconcile(&self.atlas);}
-            _=>{self.atlas.cells[cell].mineral_g-=mass;}
+            _=>{
+                let mineral=crate::geology::Mineral::from_item(&self.catalog.items[item as usize].key)
+                    .ok_or_else(||Error::invalid("invalid extraction source"))?;
+                self.atlas.cells[cell].geology.extract(mineral,mass)?;
+                if mineral.needs_pickaxe() {self.wear_equipment();}
+            }
         }
         self.player.inventory.add(item,count)?;self.player.stamina-=5;self.player.gather_ready=self.tick+30;
         self.economy.ledger.harvested_g+=mass;
@@ -397,7 +419,7 @@ impl Game {
         self.projectiles.push(Projectile {id,position:self.player.position,vx:(i64::from(dx)*100/length) as i32,vy:(i64::from(dy)*100/length) as i32,damage:35,expires:self.tick+180});
         self.player.stamina-=8;self.player.attack_ready=self.tick+45;self.wear_equipment();Ok("Arrow released.".into())
     }
-    fn wear_equipment(&mut self) {
+    pub(crate) fn wear_equipment(&mut self) {
         if let Some(e)=&mut self.player.equipment {e.durability=e.durability.saturating_sub(1);}
         if self.player.equipment.as_ref().is_some_and(|e|e.durability==0) {
             let broken=self.player.equipment.take().expect("broken item");self.economy.ledger.consumed_g+=u64::from(self.catalog.items[broken.item as usize].mass_g);
@@ -415,7 +437,7 @@ impl Game {
             if self.tick%6==0 {hydrology::step(&mut self.stream.active);self.stream.sync_totals(&mut self.atlas);}
             if self.tick%12==0 {self.player.stamina=(self.player.stamina+1).min(100);}
             if self.tick%60==0 {self.environment_damage();}
-            if self.tick%TICKS_PER_MINUTE==0 {self.minute_step();}
+            if self.tick%TICKS_PER_MINUTE==0 {self.minute_step()?;}
             self.stream.ensure(&mut self.atlas,self.player.position.tile())?;
             if let Some(i)=self.atlas.index(self.player.position.tile()) {self.player.visited.insert(i);self.quests.discovered.insert(i);}
             if self.tick%60==0 {self.ecology.promote(&self.atlas,&self.catalog,&self.stream.active_ids(&self.atlas));}
@@ -439,13 +461,13 @@ impl Game {
         let next_y=Position{x:self.player.position.x,y:self.player.position.y+dy*speed};
         if self.player_walkable(next_y.tile()) {self.player.position.y=next_y.y;}
     }
-    fn minute_step(&mut self) {
+    fn minute_step(&mut self)->Result<()> {
         let minute=self.minute();self.stream.sync_totals(&mut self.atlas);
         self.weather.step(&mut self.atlas,minute,&mut self.water);
         self.ecology.minute(&mut self.atlas,&self.catalog,&self.weather,minute,&mut self.water);
         // Market water collection moves ground water into item inventories; no hidden source.
         let before=self.atlas.total_water();
-        self.economy.minute(&mut self.atlas,&self.catalog,&mut self.ecology,minute);
+        self.economy.minute(&mut self.atlas,&self.catalog,&mut self.ecology,minute,self.council.forest_protection);
         let after=self.atlas.total_water();if before>=after {self.water.harvested_l+=before-after;}
         self.society.minute(&self.atlas,&self.stream,&mut self.economy,&self.catalog,&self.weather,minute,self.player.position,self.player.wanted);
         let gates=self.structures.values().filter(|s|s.kind==BuildKind::Gate&&!s.open).filter_map(|s|self.atlas.index(s.at)).collect();
@@ -495,6 +517,12 @@ impl Game {
             for l in self.loot.values_mut() {self.economy.ledger.spoiled_g+=economy::spoil(&mut l.inventory,&self.catalog,self.settings.seed,minute/1440,l.id);}
         }
         self.stream.reconcile(&self.atlas);
+        if minute%1440==0 {
+            let life=self.society.demography(&self.atlas,&mut self.economy,&self.catalog,minute/1440)?;
+            for event in life {self.emit(event.kind,&event.text,event.at,Some(event.town));}
+            self.civic_day(minute/1440)?;
+        }
+        Ok(())
     }
     fn complete_crafting(&mut self) {
         let minute=self.minute();let mut finished=Vec::new();
@@ -611,7 +639,8 @@ impl Game {
         self.catalog.validate()?;self.atlas.validate(&self.catalog)?;self.weather.validate(&self.atlas)?;
         self.stream.validate(&self.atlas)?;self.ecology.validate(&self.atlas,&self.catalog)?;
         self.economy.validate(&self.atlas,&self.catalog)?;self.society.validate(&self.atlas,&self.economy,&self.catalog)?;
-        self.quests.validate(&self.atlas,&self.economy,&self.catalog)?;
+        self.quests.validate(&self.atlas,&self.economy,&self.catalog)?;self.council.validate(self)?;
+        if self.player.surveys.iter().any(|&i|i>=self.atlas.cells.len())||self.society.last_demography_day>self.minute()/1440||self.society.people.iter().any(|p|p.last_contact_day.is_some_and(|day|day>self.minute()/1440)) {return Err(Error::invalid("invalid survey or demographic clock"));}
         if self.settings.seed!=self.atlas.seed||self.settings.size_m!=self.atlas.size_m||self.settings.active_radius!=self.stream.radius||self.tick>u64::MAX-1_000_000 {return Err(Error::invalid("inconsistent world settings or time"));}
         if self.player.hp>100||self.player.stamina>100||self.player.hunger>1000||self.player.wanted>1000||self.atlas.index(self.player.position.tile()).is_none()||!(-1..=1).contains(&self.player.dx)||!(-1..=1).contains(&self.player.dy) {return Err(Error::invalid("invalid player state"));}
         self.player.inventory.validate(&self.catalog)?;

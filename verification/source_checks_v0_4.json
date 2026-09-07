@@ -1,0 +1,373 @@
+{
+  "rust_source_count": 37,
+  "rust_lines": 6510,
+  "test_declarations": 105,
+  "lexical_delimiters_balanced": true,
+  "serialized_structs_checked": [
+    {
+      "name": "PlantPatch",
+      "fields": 6,
+      "file": "crates/world_runtime/src/terrain.rs"
+    },
+    {
+      "name": "Cell",
+      "fields": 17,
+      "file": "crates/world_runtime/src/terrain.rs"
+    },
+    {
+      "name": "Atlas",
+      "fields": 4,
+      "file": "crates/world_runtime/src/terrain.rs"
+    },
+    {
+      "name": "RecordedAction",
+      "fields": 3,
+      "file": "crates/world_runtime/src/actions.rs"
+    },
+    {
+      "name": "Contract",
+      "fields": 15,
+      "file": "crates/world_runtime/src/quests.rs"
+    },
+    {
+      "name": "QuestBook",
+      "fields": 3,
+      "file": "crates/world_runtime/src/quests.rs"
+    },
+    {
+      "name": "Deposit",
+      "fields": 4,
+      "file": "crates/world_runtime/src/geology.rs"
+    },
+    {
+      "name": "Strata",
+      "fields": 2,
+      "file": "crates/world_runtime/src/geology.rs"
+    },
+    {
+      "name": "WeatherCell",
+      "fields": 9,
+      "file": "crates/world_runtime/src/weather.rs"
+    },
+    {
+      "name": "Weather",
+      "fields": 3,
+      "file": "crates/world_runtime/src/weather.rs"
+    },
+    {
+      "name": "Pos",
+      "fields": 2,
+      "file": "crates/world_runtime/src/types.rs"
+    },
+    {
+      "name": "Position",
+      "fields": 2,
+      "file": "crates/world_runtime/src/types.rs"
+    },
+    {
+      "name": "Inventory",
+      "fields": 1,
+      "file": "crates/world_runtime/src/types.rs"
+    },
+    {
+      "name": "MaterialLedger",
+      "fields": 6,
+      "file": "crates/world_runtime/src/types.rs"
+    },
+    {
+      "name": "WaterLedger",
+      "fields": 7,
+      "file": "crates/world_runtime/src/types.rs"
+    },
+    {
+      "name": "Memory",
+      "fields": 5,
+      "file": "crates/world_runtime/src/society.rs"
+    },
+    {
+      "name": "Npc",
+      "fields": 33,
+      "file": "crates/world_runtime/src/society.rs"
+    },
+    {
+      "name": "Society",
+      "fields": 6,
+      "file": "crates/world_runtime/src/society.rs"
+    },
+    {
+      "name": "TileEdit",
+      "fields": 2,
+      "file": "crates/world_runtime/src/streaming.rs"
+    },
+    {
+      "name": "DormantWater",
+      "fields": 2,
+      "file": "crates/world_runtime/src/streaming.rs"
+    },
+    {
+      "name": "Streaming",
+      "fields": 5,
+      "file": "crates/world_runtime/src/streaming.rs"
+    },
+    {
+      "name": "EcologyLedger",
+      "fields": 9,
+      "file": "crates/world_runtime/src/ecology.rs"
+    },
+    {
+      "name": "Herd",
+      "fields": 11,
+      "file": "crates/world_runtime/src/ecology.rs"
+    },
+    {
+      "name": "Animal",
+      "fields": 7,
+      "file": "crates/world_runtime/src/ecology.rs"
+    },
+    {
+      "name": "Ecology",
+      "fields": 3,
+      "file": "crates/world_runtime/src/ecology.rs"
+    },
+    {
+      "name": "Council",
+      "fields": 12,
+      "file": "crates/world_runtime/src/civic.rs"
+    },
+    {
+      "name": "Item",
+      "fields": 8,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "Recipe",
+      "fields": 6,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "PlantDef",
+      "fields": 11,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "AnimalDef",
+      "fields": 10,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "AnchorDef",
+      "fields": 8,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "Catalog",
+      "fields": 6,
+      "file": "crates/world_runtime/src/content.rs"
+    },
+    {
+      "name": "Building",
+      "fields": 9,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "ProductionJob",
+      "fields": 4,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Settlement",
+      "fields": 16,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Road",
+      "fields": 7,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Caravan",
+      "fields": 9,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Polity",
+      "fields": 5,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Economy",
+      "fields": 7,
+      "file": "crates/world_runtime/src/economy.rs"
+    },
+    {
+      "name": "Settings",
+      "fields": 4,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "Equipment",
+      "fields": 2,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "Player",
+      "fields": 25,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "Structure",
+      "fields": 7,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "GroundLoot",
+      "fields": 4,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "Projectile",
+      "fields": 6,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "WorldEvent",
+      "fields": 5,
+      "file": "crates/world_runtime/src/game.rs"
+    },
+    {
+      "name": "Game",
+      "fields": 21,
+      "file": "crates/world_runtime/src/game.rs"
+    }
+  ],
+  "action_tags": {
+    "encode": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "decode": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ],
+    "fully_dispatched": true
+  },
+  "toml_files_checked": [
+    "rust-toolchain.toml",
+    "rustfmt.toml",
+    "Cargo.toml",
+    "crates/world_model/Cargo.toml",
+    "crates/world_view/Cargo.toml",
+    "crates/world_runtime/Cargo.toml",
+    "crates/hydrology/Cargo.toml",
+    "crates/simulation/Cargo.toml",
+    "crates/sim_core/Cargo.toml",
+    "crates/world_headless/Cargo.toml",
+    "crates/worldgen/Cargo.toml",
+    "crates/world_cli/Cargo.toml",
+    "apps/world_client/Cargo.toml"
+  ],
+  "local_lock_package_count": 9,
+  "content_counts": {
+    "items": 80,
+    "recipes": 54,
+    "plants": 24,
+    "animals": 13,
+    "anchors": 10
+  },
+  "required_geology_items_present": true,
+  "preserved_requirements": {
+    "docs/DESIGN.md": {
+      "unchanged": true,
+      "sha256": "6a5eac785a53d5e5439b1b262e3c5e75d6a1b227e022c4eba27a35c3cf15721b"
+    },
+    "docs/REQUIREMENTS.zh-CN.md": {
+      "unchanged": true,
+      "sha256": "7d8fc5adfabe6bcc9700eed7b4ea71b791ea16541ff9694605aaf5112bd8e833"
+    }
+  },
+  "owned_non_rust_code_files": [],
+  "rust_compilation": "NOT RUN: cargo/rustc/rustfmt absent; attempted official toolchain acquisition did not succeed",
+  "rust_tests": "NOT RUN",
+  "native_launch": "NOT RUN",
+  "cross_platform_or_soak": "NOT RUN",
+  "errors": [],
+  "scope": "Static text, field-list, manifest, and reference checks only; not a Rust syntax/type proof or behavioral verification."
+}

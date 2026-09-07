@@ -4,10 +4,10 @@ use crate::{binary_struct,content::{Catalog,Diet},terrain::{Atlas,CELL_AREA},typ
 
 #[derive(Debug,Clone,Default,PartialEq,Eq)]
 pub struct EcologyLedger {
-    pub primary_growth_g:u64,pub grazed_g:u64,pub predation_g:u64,pub respired_g:u64,
+    pub primary_growth_g:u64,pub sown_g:u64,pub grazed_g:u64,pub predation_g:u64,pub respired_g:u64,
     pub carcass_g:u64,pub birth_mass_g:u64,pub fire_loss_g:u64,pub detoxified_g:u64,
 }
-binary_struct!(EcologyLedger { primary_growth_g,grazed_g,predation_g,respired_g,carcass_g,birth_mass_g,fire_loss_g,detoxified_g });
+binary_struct!(EcologyLedger { primary_growth_g,sown_g,grazed_g,predation_g,respired_g,carcass_g,birth_mass_g,fire_loss_g,detoxified_g });
 #[derive(Debug,Clone,PartialEq,Eq)]
 pub struct Herd {
     pub id:u64,pub species:SpeciesId,pub cell:usize,pub members:Vec<EntityId>,pub next_serial:u32,

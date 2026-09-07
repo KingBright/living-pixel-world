@@ -137,7 +137,7 @@ impl Economy {
         if s.treasury<total||bag.count(item)<quantity||!s.inventory.can_add(item,quantity)||coins.checked_add(total).is_none() {return Err(Error::invalid("market cannot settle transaction"));}
         bag.transfer(&mut s.inventory,item,quantity)?;s.treasury-=total;*coins+=total;Ok(total)
     }
-    pub fn minute(&mut self,atlas:&mut Atlas,catalog:&Catalog,ecology:&mut Ecology,minute:u64) {
+    pub fn minute(&mut self,atlas:&mut Atlas,catalog:&Catalog,ecology:&mut Ecology,minute:u64,protect_forests:bool) {
         for town in &mut self.settlements {
             if town.workers_active==0 {for job in &mut town.jobs {job.due_minute=job.due_minute.saturating_add(1);}continue;}
             let mut completed=Vec::new();
@@ -157,9 +157,18 @@ impl Economy {
             for si in 0..self.settlements.len() {
                 let town=&mut self.settlements[si];let at=town.center;
                 if town.population==0||town.workers_active==0 {continue;}
-                if let Ok((item,n))=ecology.harvest_plant(atlas,catalog,at,None,6) {
-                    if town.inventory.add(item,n).is_ok() {self.ledger.harvested_g+=u64::from(catalog.items[item as usize].mass_g)*u64::from(n);}
-                }
+                // Select before harvesting so capacity or policy cannot discard extracted goods.
+                let harvest=atlas.cells[town.cell].plants.iter().find_map(|patch| {
+                    let item=catalog.plants[patch.species as usize].harvest;
+                    let def=&catalog.items[item as usize];
+                    if (protect_forests&&def.key=="log")||patch.biomass_g<u64::from(def.mass_g) {return None;}
+                    let n=(patch.biomass_g/u64::from(def.mass_g)).min(6) as u32;
+                    town.inventory.can_add(item,n).then_some((item,n))
+                });
+                if let Some((item,n))=harvest {if let Ok((item,n))=ecology.harvest_plant(atlas,catalog,at,Some(item),n) {
+                    town.inventory.add(item,n).expect("harvest capacity checked");
+                    self.ledger.harvested_g+=u64::from(catalog.items[item as usize].mass_g)*u64::from(n);
+                }}
                 for key in ["milk","egg","wool","honey"] {
                     let item=catalog.item_id(key).expect("required content");
                     if let Some((hi,count))=ecology.product_available(atlas,catalog,at,item,2,minute/1440,false) {
@@ -181,6 +190,7 @@ impl Economy {
                 }
                 if atlas.cells[town.cell].fire>0||atlas.cells[town.cell].surface_l>CELL_AREA*1000 {town.prosperity=town.prosperity.saturating_sub(1);town.unrest=(town.unrest+2).min(1000);}
             }
+            self.extract_local_minerals(atlas,catalog);
             self.refresh_prices(catalog);self.dispatch_caravans(catalog);
         }
         if minute%1440==0 {
@@ -188,6 +198,38 @@ impl Economy {
             for road in &mut self.roads {
                 if let Some(i)=road.bridge_cell {
                     if atlas.cells[i].surface_l>CELL_AREA*1200 {road.condition=road.condition.saturating_sub(100);}
+                }
+            }
+        }
+    }
+    /// At most one short extraction job per staffed settlement per hour.
+    /// Player and NPC extraction debit the same typed deposit, never a respawning stock.
+    fn extract_local_minerals(&mut self,atlas:&mut Atlas,catalog:&Catalog) {
+        use crate::geology::Mineral;
+        let pickaxe=catalog.item_id("pickaxe").expect("required catalog item");
+        for town in &mut self.settlements {
+            if town.workers_active==0||town.population==0 {continue;}
+            let center=atlas.centre(town.cell);
+            let mut regions=Vec::new();
+            for dy in -1..=1 {for dx in -1..=1 {if let Some(i)=atlas.index(center.offset(dx*64,dy*64)) {regions.push(i);}}}
+            regions.sort_unstable();regions.dedup();
+            let mut job=None;
+            for mineral in [Mineral::Iron,Mineral::Copper,Mineral::Tin,Mineral::Coal,Mineral::Stone,Mineral::Clay,Mineral::Sand,Mineral::Salt] {
+                if mineral.needs_pickaxe()&&town.inventory.count(pickaxe)==0 {continue;}
+                let item=catalog.item_id(mineral.item_key()).expect("required mineral content");
+                if town.inventory.count(item)>=60 {continue;}
+                let mass=u64::from(catalog.items[item as usize].mass_g);
+                for &i in &regions {
+                    let count=(atlas.cells[i].geology.available(mineral)/mass).min(2) as u32;
+                    if count>0&&town.inventory.can_add(item,count) {job=Some((i,mineral,item,count,mass));break;}
+                }
+                if job.is_some() {break;}
+            }
+            if let Some((i,mineral,item,count,mass))=job {
+                let grams=u64::from(count)*mass;
+                if atlas.cells[i].geology.extract(mineral,grams).is_ok() {
+                    town.inventory.add(item,count).expect("extraction capacity checked");
+                    self.ledger.harvested_g+=grams;
                 }
             }
         }
@@ -295,5 +337,39 @@ pub fn spoil(bag:&mut Inventory,catalog:&Catalog,seed:u64,day:u64,owner:u64)->u6
         let c=Catalog::builtin().unwrap();let mut bag=Inventory::default();let log=c.item_id("log").unwrap();let r=c.recipe_id("split_firewood").unwrap();
         let before=bag.clone();assert!(reserve_job(&mut bag,&c,r,1,0).is_err());assert_eq!(bag,before);
         bag.add(log,1).unwrap();let job=reserve_job(&mut bag,&c,r,1,0).unwrap();assert_eq!(bag.count(log),0);assert!(job.due_minute>0);validate_job(&job,&c).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod living_resource_tests {
+    use super::*;
+    use crate::{Game,Settings,geology::Mineral};
+    fn world()->Game {Game::new(Settings{seed:42,size_m:1024,active_radius:0,sandbox:false}).unwrap()}
+    #[test]
+    fn npc_extraction_debits_the_same_reserve_seen_by_player_mining() {
+        let mut g=world();let stone=g.catalog.item_id("stone").unwrap();
+        for town in &mut g.economy.settlements {town.workers_active=0;}
+        g.economy.settlements[0].workers_active=1;
+        let before:u64=g.atlas.cells.iter().map(|c|c.geology.available(Mineral::Stone)).sum();
+        let bag=g.economy.settlements[0].inventory.count(stone);
+        let mass=u64::from(g.catalog.items[stone as usize].mass_g);let ledger=g.economy.ledger.harvested_g;
+        g.economy.extract_local_minerals(&mut g.atlas,&g.catalog);
+        let after:u64=g.atlas.cells.iter().map(|c|c.geology.available(Mineral::Stone)).sum();
+        assert_eq!(before-after,2*mass);assert_eq!(g.economy.settlements[0].inventory.count(stone),bag+2);
+        assert_eq!(g.economy.ledger.harvested_g-ledger,2*mass);
+        for c in &g.atlas.cells {c.geology.validate().unwrap();}
+    }
+    #[test]
+    fn forest_protection_also_changes_npc_harvest_not_only_player_permissions() {
+        let mut protected=world();let oak=protected.catalog.plants.iter().position(|p|p.key=="oak").unwrap() as u16;
+        let log=protected.catalog.item_id("log").unwrap();let cell=protected.economy.settlements[0].cell;
+        protected.atlas.cells[cell].plants=vec![PlantPatch{species:oak,biomass_g:100_000,capacity_g:200_000,age_days:100,growth_remainder:0,seed_bank:0}];
+        for town in &mut protected.economy.settlements {town.jobs.clear();town.recipes.clear();town.workers_active=0;}
+        protected.economy.settlements[0].workers_active=1;protected.economy.settlements[0].inventory=Inventory::default();
+        let mut unprotected=protected.clone();
+        protected.economy.minute(&mut protected.atlas,&protected.catalog,&mut protected.ecology,60,true);
+        unprotected.economy.minute(&mut unprotected.atlas,&unprotected.catalog,&mut unprotected.ecology,60,false);
+        assert_eq!(protected.economy.settlements[0].inventory.count(log),0);
+        assert_eq!(unprotected.economy.settlements[0].inventory.count(log),6);
     }
 }

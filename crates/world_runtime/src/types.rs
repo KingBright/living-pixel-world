@@ -108,12 +108,12 @@ binary_struct!(MaterialLedger { harvested_g, produced_g, consumed_g, process_was
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WaterLedger {
     pub initial_l: u64, pub rain_l: u64, pub injected_l: u64,
-    pub evaporated_l: u64, pub ocean_out_l: u64, pub harvested_l: u64,
+    pub evaporated_l: u64, pub ocean_out_l: u64, pub harvested_l: u64, pub returned_l: u64,
 }
 impl WaterLedger {
     pub fn residual(&self, total: u64) -> i128 {
         i128::from(total) + i128::from(self.evaporated_l) + i128::from(self.ocean_out_l)
-            + i128::from(self.harvested_l) - i128::from(self.initial_l) - i128::from(self.rain_l) - i128::from(self.injected_l)
+            + i128::from(self.harvested_l) - i128::from(self.initial_l) - i128::from(self.rain_l) - i128::from(self.injected_l) - i128::from(self.returned_l)
     }
 }
-binary_struct!(WaterLedger { initial_l, rain_l, injected_l, evaporated_l, ocean_out_l, harvested_l });
+binary_struct!(WaterLedger { initial_l, rain_l, injected_l, evaporated_l, ocean_out_l, harvested_l, returned_l });

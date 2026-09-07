@@ -13,3 +13,15 @@ A recording contains its complete starting snapshot, accepted actions with tick 
 File size limit is 256 MiB. Generic collections cap at 1,048,576 entries, with tighter subsystem limits. The embedded replay snapshot uses a dedicated byte-blob reader so it is not accidentally constrained to a one-MiB Vec limit. A workload estimate bounds replay requests, but should not be treated as a proven CPU or memory sandbox.
 
 Version 3 does not load M1a version 2 logs. No migrator is implemented; changing binary field order or simulation semantics requires a format/version policy before stable release. This source candidate must first be compiled, corruption-tested and cross-platform compared. No format compatibility or crash-recovery test was executed in the authoring environment.
+
+## Runtime 4 changes
+
+Both saved-file envelopes and embedded raw snapshot payloads carry version 4. The payload starts with the 8-byte magic `LPWSTAT\0`, followed by the little-endian u32 runtime version and the canonical Game fields. The old version 3 payload started directly with Game fields and cannot be interpreted as version 4. There is no migration implementation.
+
+New authoritative fields include typed geological reserves and extraction counters, NPC demographic and contact records, the council's stable nominee slate and policy state, surveyed regions, light expiry, returned carried water, and sowing mass. They are included in serialization and authoritative checksums. Command tags append 28 through 40; previous tags retain their numeric values within this new schema.
+
+A save-base `.lock` file provides a create-new exclusive writer lease for double-slot generation selection and publication. The owning handle is closed before unlinking the lock. Failure to acquire a lock does not remove another writer's lock. Stale locks are not automatically removed. File-header evidence of a different runtime prevents a new write from erasing that save; use a different base path.
+
+`AsyncSaver` captures a validated byte payload on the caller thread, queues at most one unacknowledged request, and performs old-generation validation and filesystem publication on its worker. Success is acknowledged with the captured simulation tick and committed generation. `flush` propagates failures before load/checkpoint/normal shutdown. Host time and filesystem timing do not enter authoritative game state or replay.
+
+This does not make snapshot serialization incremental, region loading asynchronous, or saves distributed/concurrent-editable. Normal storage failure, host filesystem semantics, durability and recovery still require real cross-platform testing.

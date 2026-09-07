@@ -72,3 +72,31 @@ teleport quest CONTRACT_ID
 `--sandbox` is a world-creation permission, not a way to override a loaded world's setting. Paths are local filesystem paths controlled by the caller; this CLI is a trusted local development tool, not a multitenant hosted service. Inside double quotes, backslash escapes the next character; prefer forward slashes for portable scripted paths. `#` outside quotes begins a comment. There are no variables, loops or embedded general-purpose scripting language.
 
 Three complete source scenarios are provided under `examples/`. They are not recorded passing runs. `smoke.lpw` exercises a funded contract, trade, time-based crafting, ledgers, snapshot, recording and rendering. `market.lpw` exercises reservation/cancellation and reward escrow. `hydrology.lpw` requires `--sandbox` and adds a declared water source before advancing.
+
+## Runtime 4 additions
+
+The command enum now has stable tags 0..40. Tags 28..40 implement Talk, Give, Register, JoinFaction, StandForElection, Vote, SetTax, SetPolicy, Donate, UseItem, Plant, RepairEquipment and Survey. These commands are authoritative and replayed.
+
+```
+population
+family NPC_ID
+council
+survey [X Y]
+geology [X Y]
+talk NPC_ID [greeting|news|work|family|politics]
+give NPC_ID ITEM COUNT
+citizen TOWN
+faction 0|1|2
+stand
+vote CANDIDATE_ID
+donate TOWN COPPER
+tax PERMILLE
+policy relief|forest on|off
+use ITEM [X Y]
+plant SPECIES_KEY [X Y]
+repair-equipment
+```
+
+`talk` is now a mutating Action with a daily contact reward guard, not only a read-only query. `family`, `population`, `council` and `geology` are bounded-purpose views; they do not themselves execute a gameplay action. Ordinary geology queries require prior survey. Candidate id 0 is the player, not an NPC index. NPC ids remain persistent ids starting at 1000000. Registering citizenship transfers 10 copper to a real treasury. Voting does not create coins. Policy commands require actual office and proximity to Rivermeet. Direct item uses consume one item, not an arbitrary stack.
+
+Version 4 snapshots are incompatible with version 3. Prefer new paths such as `saves/agent-v4`. Do not change binary version headers to bypass schema checks. See `LIVING_SYSTEMS.zh-CN.md` for constraints and what remains incomplete.

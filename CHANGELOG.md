@@ -1,3 +1,9 @@
+# 0.4.0 source candidate
+
+Added integrated typed finite geology and shared NPC/player extraction; household demographics and inheritance; citizenship, fixed election slates and player policies; stateful dialogue and gifts; planting, watering, compost, treatment, repairs and fuelled lights; bounded asynchronous snapshot writing, writer locks and old-version protection. Added 13 action tags, native menus, CLI queries and replay coverage.
+
+37 Rust files contain 105 test declarations. Authoring text/manifest/codec-field checks executed; Rust compilation, tests, formatting, native launch and cross-platform/soak checks did not. Saves are runtime version 4 and intentionally reject version 3. No migration or 65 km async streaming is included. No GitHub push occurred for this version.
+
 # 0.3.0 source candidate
 
 Expanded the retained M1a water/terrain base into an integrated Rust runtime, read-only pixel renderer, native host and agent-oriented CLI. Added actual weather/ecology/economy/NPC/contract/player state, actions, snapshots and replay; 80 items, 54 recipes, 24 plants, 13 animal/cohort definitions and 10 authored anchors. The root has nine local-only packages, with the native host kept in a separate Cargo workspace.

@@ -1,16 +1,19 @@
 //! Two-generation crash recovery and bounded deterministic replay. Checksums are not signatures.
 use std::{fs::{self,File,OpenOptions},io::{Read,Write},path::{Path,PathBuf}};
 use crate::{actions::RecordedAction,codec::{Binary,Reader,MAX_SAVE_BYTES},game::{Game,RUNTIME_VERSION},Error,Result};
+const SNAPSHOT_MAGIC:&[u8;8]=b"LPWSTAT\0";
 const SAVE_MAGIC:&[u8;8]=b"LPWSAVE\0";
 const REPLAY_MAGIC:&[u8;8]=b"LPWRPLY\0";
 const HEADER_BYTES:usize=36;
 
 pub fn snapshot_bytes(game:&Game)->Result<Vec<u8>> {
-    game.validate()?;let mut bytes=Vec::new();game.encode(&mut bytes);
+    game.validate()?;let mut bytes=Vec::new();bytes.extend_from_slice(SNAPSHOT_MAGIC);RUNTIME_VERSION.encode(&mut bytes);game.encode(&mut bytes);
     if bytes.len()>MAX_SAVE_BYTES-HEADER_BYTES {return Err(Error::invalid("snapshot payload exceeds the storage budget"));}Ok(bytes)
 }
 pub fn from_snapshot(bytes:&[u8])->Result<Game> {
-    let mut r=Reader::new(bytes)?;let game=Game::decode(&mut r)?;r.finish()?;game.validate()?;Ok(game)
+    let mut r=Reader::new(bytes)?;
+    if r.take(8)?!=SNAPSHOT_MAGIC||u32::decode(&mut r)?!=RUNTIME_VERSION {return Err(Error::invalid("unsupported snapshot payload; use a matching runtime or explicit migration"));}
+    let game=Game::decode(&mut r)?;r.finish()?;game.validate()?;Ok(game)
 }
 fn pack(magic:&[u8;8],generation:u64,payload:&[u8])->Result<Vec<u8>> {
     if payload.len()>MAX_SAVE_BYTES-HEADER_BYTES {return Err(Error::invalid("file exceeds size budget"));}
@@ -50,15 +53,43 @@ pub fn load_report(path:&Path)->Result<LoadReport> {
 }
 pub fn load(path:&Path)->Result<Game> {Ok(load_report(path)?.game)}
 pub fn save(path:&Path,game:&Game)->Result<u64> {
-    let payload=snapshot_bytes(game)?;let names=slots(path);let mut generations=[None,None];
+    save_payload(path,&snapshot_bytes(game)?)
+}
+fn save_payload(path:&Path,payload:&[u8])->Result<u64> {
+    let _writer=WriterLock::acquire(path)?;
+    let names=slots(path);let mut generations=[None,None];
     for (i,p) in names.iter().enumerate() {
-        if let Ok(bytes)=read_bounded(p) {if let Ok((generation,data))=unpack(&bytes,SAVE_MAGIC) {if from_snapshot(data).is_ok() {generations[i]=Some(generation);}}}
+        if let Ok(bytes)=read_bounded(p) {
+            if bytes.len()>=12 && &bytes[..8]==SAVE_MAGIC&&u32::from_le_bytes(bytes[8..12].try_into().expect("header length"))!=RUNTIME_VERSION {
+                return Err(Error::invalid("existing save belongs to a different runtime; choose a new save path"));
+            }
+            if let Ok((generation,data))=unpack(&bytes,SAVE_MAGIC) {if from_snapshot(data).is_ok() {generations[i]=Some(generation);}}
+        }
     }
     let newest=generations.iter().flatten().copied().max().unwrap_or(0);
     let generation=newest.checked_add(1).ok_or_else(||Error::invalid("snapshot generation exhausted"))?;
     let slot=if generations[0].is_none() {0}else if generations[1].is_none() {1}else if generations[0]<=generations[1] {0}else{1};
-    let bytes=pack(SAVE_MAGIC,generation,&payload)?;
+    let bytes=pack(SAVE_MAGIC,generation,payload)?;
     publish(&names[slot],&bytes)?;Ok(generation)
+}
+/// An exclusive per-save write lease. Stale locks are not silently broken after a crash.
+struct WriterLock {path:PathBuf,file:Option<File>}
+impl WriterLock {
+    fn acquire(base:&Path)->Result<Self> {
+        let path=suffix(base,".lock");
+        if let Some(parent)=path.parent().filter(|p|!p.as_os_str().is_empty()) {fs::create_dir_all(parent)?;}
+        let mut file=OpenOptions::new().write(true).create_new(true).open(&path)
+            .map_err(|e|Error::invalid(format!("cannot acquire save writer lock {}: {e}; another writer or a stale lock may exist",path.display())))?;
+        if let Err(error)=writeln!(file,"pid={} runtime={}",std::process::id(),RUNTIME_VERSION) {
+            drop(file);let _=fs::remove_file(&path);return Err(error.into());
+        }
+        Ok(Self{path,file:Some(file)})
+    }
+}
+impl Drop for WriterLock {
+    fn drop(&mut self) {
+        drop(self.file.take());let _=fs::remove_file(&self.path);
+    }
 }
 fn publish(path:&Path,bytes:&[u8])->Result<()> {
     let parent=path.parent().filter(|p|!p.as_os_str().is_empty()).unwrap_or_else(||Path::new("."));fs::create_dir_all(parent)?;
@@ -129,5 +160,60 @@ pub fn advance_to(game:&mut Game,tick:u64)->Result<()> {
         let mut bytes=pack(SAVE_MAGIC,1,b"payload").unwrap();assert_eq!(unpack(&bytes,SAVE_MAGIC).unwrap().1,b"payload");
         *bytes.last_mut().unwrap()^=1;assert!(unpack(&bytes,SAVE_MAGIC).is_err());
         let mut bytes=pack(SAVE_MAGIC,1,b"payload").unwrap();bytes.push(0);assert!(unpack(&bytes,SAVE_MAGIC).is_err());
+    }
+}
+
+/// The worker owns serialized bytes, not a mutable world. At most one save is in flight.
+/// Capturing/validating the snapshot is synchronous; filesystem work is off the render loop.
+pub struct SaveOutcome {pub tick:u64,pub result:Result<u64>}
+struct SaveRequest {path:PathBuf,tick:u64,payload:Vec<u8>}
+pub struct AsyncSaver {
+    requests:Option<std::sync::mpsc::SyncSender<SaveRequest>>,
+    replies:std::sync::mpsc::Receiver<SaveOutcome>,
+    worker:Option<std::thread::JoinHandle<()>>,
+    pending:bool,
+}
+impl AsyncSaver {
+    pub fn new()->Result<Self> {
+        let (requests,inbox)=std::sync::mpsc::sync_channel::<SaveRequest>(1);
+        let (outbox,replies)=std::sync::mpsc::channel();
+        let worker=std::thread::Builder::new().name("lpw-save-writer".into()).spawn(move || {
+            while let Ok(request)=inbox.recv() {
+                let result=save_payload(&request.path,&request.payload);
+                if outbox.send(SaveOutcome{tick:request.tick,result}).is_err() {break;}
+            }
+        })?;
+        Ok(Self{requests:Some(requests),replies,worker:Some(worker),pending:false})
+    }
+    pub fn is_pending(&self)->bool {self.pending}
+    pub fn request(&mut self,path:PathBuf,game:&Game)->Result<()> {
+        if self.pending {return Err(Error::invalid("a save is already in flight; consume its result first"));}
+        let request=SaveRequest{path,tick:game.tick,payload:snapshot_bytes(game)?};
+        self.requests.as_ref().ok_or_else(||Error::invalid("save worker is closed"))?.try_send(request)
+            .map_err(|_|Error::invalid("save worker is busy or disconnected"))?;
+        self.pending=true;Ok(())
+    }
+    pub fn poll(&mut self)->Result<Option<SaveOutcome>> {
+        if !self.pending {return Ok(None);}
+        match self.replies.try_recv() {
+            Ok(outcome)=>{self.pending=false;Ok(Some(outcome))},
+            Err(std::sync::mpsc::TryRecvError::Empty)=>Ok(None),
+            Err(std::sync::mpsc::TryRecvError::Disconnected)=>{self.pending=false;Err(Error::invalid("save worker exited before acknowledging the write"))},
+        }
+    }
+    pub fn wait(&mut self)->Result<Option<SaveOutcome>> {
+        if !self.pending {return Ok(None);}
+        let result=self.replies.recv().map_err(|_|Error::invalid("save worker exited before acknowledging the write"));
+        self.pending=false;result.map(Some)
+    }
+    /// Call explicitly before loading or leaving. Dropping the worker is not evidence of success.
+    pub fn flush(&mut self)->Result<()> {
+        if let Some(outcome)=self.wait()? {outcome.result?;}Ok(())
+    }
+}
+impl Drop for AsyncSaver {
+    fn drop(&mut self) {
+        drop(self.requests.take());
+        if let Some(worker)=self.worker.take() {let _=worker.join();}
     }
 }

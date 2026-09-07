@@ -1,0 +1,21 @@
+# v0.4 source scenario. This file is an executable specification, not a recorded pass.
+# Run from the project root; outputs are written under out/.
+status
+population
+family 1000000
+council
+citizen 0
+faction 2
+donate 0 50
+survey
+geology
+use water
+use torch
+inventory
+verify
+assert coins
+assert water
+ticks 12
+verify
+save out/living-systems
+record out/living-systems.lpwr

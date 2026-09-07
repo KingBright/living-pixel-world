@@ -30,6 +30,22 @@ pub fn parse(game:&Game,line:&str)->Result<Option<Request>> {
         ["sell",town,item,n]=>Request::Action(Action::Sell{town:number(town)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
         ["eat",item]=>Request::Action(Action::Eat{item:game.catalog.item_id(item)?}),
         ["equip",item]=>Request::Action(Action::Equip{item:game.catalog.item_id(item)?}),
+        ["talk",id]=>Request::Action(Action::Talk{npc:number(id)?,topic:crate::civic::Topic::Greeting}),
+        ["talk",id,topic]=>Request::Action(Action::Talk{npc:number(id)?,topic:parse_topic(topic)?}),
+        ["give",npc,item,n]=>Request::Action(Action::Give{npc:number(npc)?,item:game.catalog.item_id(item)?,quantity:number(n)?}),
+        ["citizen",town]=>Request::Action(Action::Register{town:number(town)?}),
+        ["faction",id]=>Request::Action(Action::JoinFaction{faction:number(id)?}),
+        ["stand"]=>Request::Action(Action::StandForElection),["vote",id]=>Request::Action(Action::Vote{candidate:number(id)?}),
+        ["tax",n]=>Request::Action(Action::SetTax{permille:number(n)?}),
+        ["policy",kind,state]=>Request::Action(Action::SetPolicy{policy:match *kind {"relief"=>crate::civic::Policy::PublicRelief,"forest"=>crate::civic::Policy::ForestProtection,_=>return Err(Error::invalid("policy must be relief or forest"))},enabled:match *state {"on"=>true,"off"=>false,_=>return Err(Error::invalid("policy state must be on or off"))}}),
+        ["donate",town,coins]=>Request::Action(Action::Donate{town:number(town)?,coins:number(coins)?}),
+        ["use",item]=>Request::Action(Action::UseItem{item:game.catalog.item_id(item)?,at:game.player.position.tile()}),
+        ["use",item,x,y]=>Request::Action(Action::UseItem{item:game.catalog.item_id(item)?,at:Pos::new(number(x)?,number(y)?)}),
+        ["plant",species]=>Request::Action(Action::Plant{species:plant_id(game,species)?,at:game.player.position.tile()}),
+        ["plant",species,x,y]=>Request::Action(Action::Plant{species:plant_id(game,species)?,at:Pos::new(number(x)?,number(y)?)}),
+        ["repair-equipment"]=>Request::Action(Action::RepairEquipment),
+        ["survey"]=>Request::Action(Action::Survey{at:game.player.position.tile()}),
+        ["survey",x,y]=>Request::Action(Action::Survey{at:Pos::new(number(x)?,number(y)?)}),
         ["attack"]=>Request::Action(Action::Attack),["dodge"]=>Request::Action(Action::Dodge),
         ["shoot",x,y]=>Request::Action(Action::Fire{target:Pos::new(number(x)?,number(y)?)}),
         ["build",kind,x,y]=>{
@@ -58,8 +74,8 @@ pub fn parse(game:&Game,line:&str)->Result<Option<Request>> {
         ["save",path]=>Request::Save((*path).into()),["load",path]=>Request::Load((*path).into()),["checkpoint",path]=>Request::Checkpoint((*path).into()),
         ["render",path]=>Request::Render((*path).into()),["record",path]=>Request::Replay((*path).into()),
         ["verify"]=>Request::Verify,["assert",condition]=>Request::Assert((*condition).into()),
-        ["status"]|["inventory"]|["recipes"]|["quests"]|["people"]|["buildings"]|["roads"]|["help"]|["events"]=>Request::Query(args.clone()),
-        ["talk",_]|["market",_]|["inspect",_,_]=>Request::Query(args.clone()),
+        ["status"]|["inventory"]|["recipes"]|["quests"]|["people"]|["buildings"]|["roads"]|["help"]|["events"]|["council"]|["population"]|["geology"]=>Request::Query(args.clone()),
+        ["family",_]|["market",_]|["inspect",_,_]|["geology",_,_]=>Request::Query(args.clone()),
         _=>return Err(Error::invalid("unknown command or wrong argument count; use help")),
     };
     Ok(Some(request))
@@ -84,6 +100,28 @@ pub fn query(game:&Game,args:&[String])->Result<String> {
         "quests"=>game.quests.contracts.iter().map(|c|format!("{} {:?} {} | town {} | target {},{} | reward {}",c.id,c.status,c.title,c.town,c.target.x,c.target.y,c.reward)).collect::<Vec<_>>().join("\n"),
         "people"=>game.society.people.iter().map(|p|format!("{} {} {} town={} hp={} at={},{}",p.id,p.name,p.occupation,p.settlement,p.hp,p.position.tile().x,p.position.tile().y)).collect::<Vec<_>>().join("\n"),
         "talk"=>{let id=number(get(1)?)?;let person=game.society.person(id).ok_or_else(||Error::invalid("unknown person"))?;if !person.position.near(game.player.position,4){return Err(Error::invalid("person is out of speaking range"));}game.society.dialogue(id)?}
+        "population"=>{
+            let day=game.minute()/1440;let people=&game.society.people;
+            format!("living={} adults={} children={} retained_deceased={} births={} settled_deaths={} limit={}\n{}",
+                people.iter().filter(|p|p.hp>0).count(),people.iter().filter(|p|p.hp>0&&p.adult(day)).count(),
+                people.iter().filter(|p|p.hp>0&&!p.adult(day)).count(),people.iter().filter(|p|p.hp==0).count(),game.society.births,game.society.deaths,crate::demography::MAX_PEOPLE,
+                game.economy.settlements.iter().enumerate().map(|(i,t)|format!("town={i} {} population={} unrest={}",t.name,t.population,t.unrest)).collect::<Vec<_>>().join("\n"))
+        }
+        "family"=>{
+            let p=game.society.person(number(get(1)?)?).ok_or_else(||Error::invalid("unknown person"))?;
+            format!("{} age_days={} generation={} parents={:?} spouse={:?} kin={:?} culture={} faction={} death_day={:?} estate_settled={}",p.name,p.age_days(game.minute()/1440),p.generation,p.parents,p.spouse,p.kin,p.culture,p.faction,p.death_day,p.estate_settled)
+        }
+        "geology"=>{
+            let at=if args.len()==1 {game.player.position.tile()}else{Pos::new(number(get(1)?)?,number(get(2)?)?)};
+            let i=game.atlas.index(at).ok_or_else(||Error::invalid("outside world"))?;
+            if !game.settings.sandbox&&!game.player.surveys.contains(&i) {return Err(Error::invalid("survey this region first"));}
+            game.atlas.cells[i].geology.description()
+        }
+        "council"=>{
+            let c=&game.council;let p=&game.economy.polity;
+            format!("leader={} election_day={} term={} tax_permille={} citizenship={:?} player_faction={:?} standing={} ballot={:?} relief={} forest={} relief_units={}\nCandidates: {:?}\nLast result: {:?}\nFactions: 0 River Commons; 1 Craft Guild; 2 Valley Wardens",
+                p.leader,p.election_day+1,c.term,p.tax_permille,c.citizenship,c.player_faction,c.standing,c.ballot,c.public_relief,c.forest_protection,c.relief_units,c.candidates(&game.society,&game.player,game.minute()/1440),c.last_results)
+        }
         "market"=>{
             let index:usize=number(get(1)?)?;let s=game.economy.settlements.get(index).ok_or_else(||Error::invalid("unknown market"))?;
             format!("{} treasury={}\n{}",s.name,s.treasury,s.prices.iter().map(|(&id,&p)|format!("{} stock={} buy={} sell={}",game.catalog.items[id as usize].key,s.inventory.count(id),p,(u64::from(p)*4/5).max(1))).collect::<Vec<_>>().join("\n"))
@@ -99,4 +137,11 @@ pub fn query(game:&Game,args:&[String])->Result<String> {
         _=>return Err(Error::invalid("unknown query")),
     })
 }
-pub const HELP:&str="status | inventory | recipes | quests | people | roads | buildings | events\ninspect X Y | talk NPC_ID | market TOWN\nmove DX DY | ticks N | wait GAME_MINUTES | rest | wake\ngather [ITEM COUNT [X Y]] | craft RECIPE BATCHES | cancel SLOT\nbuy TOWN ITEM COUNT | sell TOWN ITEM COUNT | eat ITEM | equip ITEM\nattack | dodge | shoot X Y | ignite X Y | respawn\nbuild campfire|gate|bridge|wall|farm|well|chest X Y | gate ID | repair ROAD\nclean X Y | accept ID | claim ID | abandon ID | loot ID\ndeposit CHEST ITEM N | withdraw CHEST ITEM N\nsave PATH | load PATH | checkpoint PATH | render PATH | record PATH\nverify | assert water | assert coins | assert alive\nSandbox only: teleport X Y | teleport town ID | teleport quest ID | rain MM | pour X Y LITRES | height X Y DM";
+fn plant_id(game:&Game,key:&str)->Result<u16> {
+    game.catalog.plants.iter().position(|p|p.key==key).map(|i|i as u16).ok_or_else(||Error::invalid("unknown plant species"))
+}
+fn parse_topic(s:&str)->Result<crate::civic::Topic> {
+    use crate::civic::Topic;
+    match s {"greeting"=>Ok(Topic::Greeting),"news"=>Ok(Topic::News),"work"=>Ok(Topic::Work),"family"=>Ok(Topic::Family),"politics"=>Ok(Topic::Politics),_=>Err(Error::invalid("topic must be greeting, news, work, family or politics"))}
+}
+pub const HELP:&str="population | family NPC | council | survey [X Y] | geology [X Y]\ntalk NPC [greeting|news|work|family|politics] | give NPC ITEM COUNT\ncitizen TOWN | faction 0..2 | stand | vote CANDIDATE | donate TOWN COINS\ntax PERMILLE | policy relief|forest on|off\nuse ITEM [X Y] | plant SPECIES [X Y] | repair-equipment\nstatus | inventory | recipes | quests | people | roads | buildings | events\ninspect X Y | talk NPC_ID | market TOWN\nmove DX DY | ticks N | wait GAME_MINUTES | rest | wake\ngather [ITEM COUNT [X Y]] | craft RECIPE BATCHES | cancel SLOT\nbuy TOWN ITEM COUNT | sell TOWN ITEM COUNT | eat ITEM | equip ITEM\nattack | dodge | shoot X Y | ignite X Y | respawn\nbuild campfire|gate|bridge|wall|farm|well|chest X Y | gate ID | repair ROAD\nclean X Y | accept ID | claim ID | abandon ID | loot ID\ndeposit CHEST ITEM N | withdraw CHEST ITEM N\nsave PATH | load PATH | checkpoint PATH | render PATH | record PATH\nverify | assert water | assert coins | assert alive\nSandbox only: teleport X Y | teleport town ID | teleport quest ID | rain MM | pour X Y LITRES | height X Y DM";

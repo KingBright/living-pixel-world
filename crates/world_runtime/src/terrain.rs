@@ -25,9 +25,9 @@ pub struct Cell {
     pub downstream: Option<usize>, pub accumulation: u64,
     pub surface_l: u64, pub soil_l: u64, pub snow_l: u64, pub ice_l: u64,
     pub pollutant_g: u64, pub fire: u16, pub plants: Vec<PlantPatch>,
-    pub mineral_g: u64, pub dead_organic_g: u64,
+    pub geology: crate::geology::Strata, pub dead_organic_g: u64,
 }
-binary_struct!(Cell { elevation_dm, spill_dm, base_temperature, climate_moisture, fertility, habitat, downstream, accumulation, surface_l, soil_l, snow_l, ice_l, pollutant_g, fire, plants, mineral_g, dead_organic_g });
+binary_struct!(Cell { elevation_dm, spill_dm, base_temperature, climate_moisture, fertility, habitat, downstream, accumulation, surface_l, soil_l, snow_l, ice_l, pollutant_g, fire, plants, geology, dead_organic_g });
 impl Cell {
     pub fn water_total(&self) -> u64 { self.surface_l + self.soil_l + self.snow_l + self.ice_l }
     pub fn plant_mass(&self) -> u64 { self.plants.iter().map(|p| p.biomass_g).sum() }
@@ -100,7 +100,7 @@ impl Atlas {
                 base_temperature: temperatures[i], climate_moisture: moisture[i], fertility: moisture[i].min(850), habitat,
                 downstream: drainage.downstream[i], accumulation: drainage.accumulation[i], surface_l: surface,
                 soil_l: CELL_AREA * u64::from(moisture[i]) / 10, snow_l: 0, ice_l: 0, pollutant_g: 0, fire: 0, plants,
-                mineral_g: 100_000_000 + roll(seed, 111, 0, i as u64, 0, 500_000_000), dead_organic_g: if matches!(habitat,Habitat::Wetland|Habitat::Ocean) {2_000_000}else{100_000},
+                geology: crate::geology::Strata::generate(seed, i % side, i / side, habitat), dead_organic_g: if matches!(habitat,Habitat::Wetland|Habitat::Ocean) {2_000_000}else{100_000},
             });
         }
         Ok(Self { seed, size_m, side, cells })
@@ -166,6 +166,7 @@ impl Atlas {
         if self.size_m < 512 || self.size_m > 32768 || self.size_m % 64 != 0 || self.side != (self.size_m / 64) as usize
             || self.cells.len() != self.side * self.side { return Err(Error::invalid("invalid atlas dimensions")); }
         for (i, cell) in self.cells.iter().enumerate() {
+            cell.geology.validate()?;
             if cell.downstream.is_some_and(|j| j >= self.cells.len() || j == i) || cell.plants.len() > 32 || cell.fertility > 1000 { return Err(Error::invalid("invalid cell or drainage reference")); }
             if cell.surface_l > CELL_AREA * 10_000_000 || cell.soil_l > CELL_AREA * 1000 || cell.snow_l > CELL_AREA * 1_000_000 || cell.ice_l > CELL_AREA * 10_000_000 { return Err(Error::invalid("water storage outside physical budget")); }
             for patch in &cell.plants { if patch.species as usize >= catalog.plants.len() || patch.biomass_g > patch.capacity_g || patch.capacity_g > 1_000_000_000_000 { return Err(Error::invalid("invalid vegetation patch")); } }

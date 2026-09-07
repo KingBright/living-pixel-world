@@ -3,9 +3,13 @@
 pub mod actions;
 pub mod codec;
 pub mod content;
+pub mod civic;
+pub mod interactions;
 pub mod ecology;
+pub mod demography;
 pub mod economy;
 pub mod game;
+pub mod geology;
 pub mod navigation;
 pub mod quests;
 pub mod society;

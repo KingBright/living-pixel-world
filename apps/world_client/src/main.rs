@@ -62,14 +62,17 @@ fn interact(game:&mut Game,ui:&mut UiState) {
     if let Some((road,_))=game.economy.roads.iter().enumerate().find(|(_,r)|r.condition<1000&&r.bridge_cell.is_some_and(|i|game.atlas.centre(i).distance2(at)<=144)) {apply(game,ui,Action::RepairRoad{road:road as u16});return;}
     if game.atlas.index(at).is_some_and(|i|game.atlas.cells[i].pollutant_g>0) {apply(game,ui,Action::CleanWater{at});return;}
     if let Some(person)=game.society.people.iter().filter(|p|p.hp>0&&p.position.tile().distance2(at)<=16).min_by_key(|p|p.position.tile().distance2(at)) {
-        ui.message=game.society.dialogue(person.id).unwrap_or_else(|e|e.to_string());return;
+        let id=person.id;ui.speaker=Some(id);panel(ui,Panel::Dialogue);
+        apply(game,ui,Action::Talk{npc:id,topic:world_runtime::civic::Topic::Greeting});return;
     }
     ui.message="No person, loot, gate, chest, damaged crossing or pollution within reach.".into();
 }
-fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recording)->Result<()> {
+fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recording,saver:&mut storage::AsyncSaver)->Result<()> {
     match key {
         Key::I=>panel(ui,Panel::Inventory),Key::C=>panel(ui,Panel::Crafting),Key::T=>panel(ui,Panel::Market),
         Key::J=>panel(ui,Panel::Journal),Key::M=>panel(ui,Panel::Map),Key::H=>panel(ui,Panel::Help),
+        Key::O=>panel(ui,Panel::Council),Key::U=>panel(ui,Panel::Use),Key::K=>panel(ui,Panel::Gardening),
+        Key::L=>{let at=game.player.position.tile();apply(game,ui,Action::Survey{at});},
         Key::Escape=>{ui.panel=Panel::None;ui.build=None;},
         Key::P=>ui.paused=!ui.paused,
         Key::N=>{ui.paused=true;game.advance(1)?;},
@@ -86,9 +89,10 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
             else if !game.player.crafting.is_empty() {apply(game,ui,Action::CancelCraft{slot:0});}
         }
         Key::F5=>{
-            let generation=storage::save(save,game)?;ui.message=format!("Saved generation {generation}. Both save slots belong together.");
+            saver.request(save.to_path_buf(),game)?;ui.message="Snapshot captured. Disk write pending; not yet confirmed saved.".into();
         }
         Key::F9=>{
+            saver.flush()?;
             let report=storage::load_report(save)?;*game=report.game;*recording=Recording::new(game)?;
             ui.message=format!("Loaded generation {}. Recovered: {}.",report.generation,report.recovered);ui.selection=0;ui.panel=Panel::None;
         }
@@ -109,17 +113,22 @@ fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
     let cfg=config()?;
     let mut game=if let Some(path)=&cfg.load {storage::load(path)?}else if !cfg.fresh&&slot_exists(&cfg.save){storage::load(&cfg.save)?}else{Game::new(cfg.settings)?};
     let mut recording=Recording::new(&game)?;
+    let mut saver=storage::AsyncSaver::new()?;
     let mut ui=UiState::default();let mut frame=Frame::new();
-    let mut window=Window::new("Living Pixel World | Source candidate 0.3",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
+    let mut window=Window::new("Living Pixel World | Source candidate 0.4",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
     window.set_target_fps(60);
     let mut previous=Instant::now();let mut accumulator=Duration::ZERO;let step=Duration::from_nanos(1_000_000_000/60);
     let mut left_was_down=false;let mut right_was_down=false;let mut autosave_tick=game.tick;
     #[cfg(feature="audio")] let mut audio=Audio::new();
     while window.is_open() {
+        match saver.poll() {
+            Ok(Some(outcome))=>ui.message=match outcome.result {Ok(generation)=>format!("Saved generation {generation} at tick {}.",outcome.tick),Err(e)=>format!("Save failed: {e}")},
+            Err(e)=>{ui.message=e.to_string();ui.paused=true;},_=>{},
+        }
         let now=Instant::now();let elapsed=now.duration_since(previous);previous=now;
         let old_tick=game.tick;let was_paused=ui.paused;
         for pressed in window.get_keys_pressed(KeyRepeat::No) {
-            if let Err(error)=key(&mut game,&mut ui,pressed,&cfg.save,&mut recording) {ui.message=format!("Operation failed: {error}");}
+            if let Err(error)=key(&mut game,&mut ui,pressed,&cfg.save,&mut recording,&mut saver) {ui.message=format!("Operation failed: {error}");}
         }
         if game.tick<old_tick||was_paused!=ui.paused {accumulator=Duration::ZERO;}
         let left=window.get_mouse_down(MouseButton::Left);let right=window.get_mouse_down(MouseButton::Right);
@@ -148,15 +157,19 @@ fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
             }
         }
         if game.actions.len()>90_000 {
-            let checkpoint=(||->Result<()>{fs::create_dir_all("captures")?;recording.write(&game,Path::new(&format!("captures/segment-{}.lpwr",game.next_sequence)))?;storage::save(&cfg.save,&game)?;Ok(())})();
+            let checkpoint=(||->Result<()>{saver.flush()?;fs::create_dir_all("captures")?;recording.write(&game,Path::new(&format!("captures/segment-{}.lpwr",game.next_sequence)))?;storage::save(&cfg.save,&game)?;Ok(())})();
             match checkpoint {Ok(())=>{game.actions.clear();recording=Recording::new(&game)?;},Err(e)=>{ui.paused=true;ui.message=format!("Checkpoint failed: {e}");}}
         }
-        if game.tick.saturating_sub(autosave_tick)>=36_000 {match storage::save(&cfg.save,&game){Ok(_)=>autosave_tick=game.tick,Err(e)=>{autosave_tick=game.tick;ui.message=format!("Autosave failed: {e}");}}}
+        if game.tick.saturating_sub(autosave_tick)>=36_000&&!saver.is_pending() {
+            autosave_tick=game.tick;
+            if let Err(e)=saver.request(cfg.save.clone(),&game) {ui.message=format!("Autosave could not start: {e}");}
+        }
         #[cfg(feature="audio")] if let Some(a)=&mut audio {a.update(&game,ui.paused);}
         world_view::render(&game,&ui,&mut frame);
         window.update_with_buffer(&frame.pixels,WIDTH,HEIGHT)?;
     }
-    // Exit errors are surfaced; an unsuccessful save is never reported as successful.
+    // Wait for the previous generation before writing a newer one. Surface failures.
+    saver.flush()?;
     storage::save(&cfg.save,&game)?;
     fs::create_dir_all("captures")?;recording.write(&game,Path::new("captures/last-session.lpwr"))?;
     Ok(())

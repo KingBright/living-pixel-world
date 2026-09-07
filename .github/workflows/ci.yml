@@ -36,6 +36,8 @@ jobs:
         run: |
           cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/market.lpw --size 1024 --radius 0
           cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/hydrology.lpw --size 1024 --radius 0 --sandbox
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/living-systems.lpw --size 1024 --radius 0
+          cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/living-systems.lpwr
       - name: Retained fine-water regression
         run: cargo +1.85.1 run --release --locked --offline -p world_headless -- check
       - uses: actions/upload-artifact@v4
@@ -59,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           for os in macos-latest windows-latest; do
-            for name in smoke market hydrology; do
+            for name in smoke market hydrology living-systems; do
               cmp "evidence/core-evidence-ubuntu-latest/out/$name.lpwr" "evidence/core-evidence-$os/out/$name.lpwr"
             done
           done

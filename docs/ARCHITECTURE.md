@@ -41,3 +41,11 @@ Equipment carries durability on instances when swapped; moving it between worn a
 Command segments: 100,000 accepted actions. Entities and collection lengths have explicit bounds. Reader limit: 256 MiB per binary file. CLI commands: 64 KiB per line; scenario source: 2 MiB. Default replay limits include 1,000,000 ticks and a cell-work estimate. This estimate is a guard, not a proven wall-time bound.
 
 Errors are returned rather than reported as successful operations. Public fields currently support diagnostics/tests and are not a security boundary; external controllers must submit Actions instead of mutating arbitrary fields. File integrity uses a non-cryptographic checksum. The artifact has not been compiled or run, so all runtime invariants remain claims to be checked by the supplied tests.
+
+## v0.4 integrated living systems
+
+The complete v0.3 attachment remains the base. `geology` replaces the anonymous regional mineral pool with typed bounded deposits consumed by both the player and settlement extraction. `demography` runs at the daily boundary, retaining deceased ids, transferring estates once and creating children without money. `civic` owns citizenship, fixed per-term NPC nominations, a single player ballot, elections and actual tax/stock policies. `interactions` performs material-backed uses, sowing, repairs and surveys.
+
+The fixed minute phase still owns all simulation changes. Daily demography and civic transitions execute within that phase, returning failures through `advance`. Native menus and CLI parse to the same Action enum. The renderer reads lighting timers, discovery and family/civic fields without advancing them. Asynchronous persistence operates only on owned serialized bytes and never mutates a second Game.
+
+These are bounded prototypes of the systems described in the original design, not completion of hierarchical world streaming, civilization-scale governance or a full chemical simulation. See `LIVING_SYSTEMS.zh-CN.md` and the current validation ledger.

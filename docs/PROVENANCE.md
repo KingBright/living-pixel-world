@@ -1,3 +1,9 @@
+# v0.4 provenance update
+
+This version was developed from the mounted full v0.3 conversation source archive and local Git baseline `fc901ec46723188501778e2c0264d8bac947b2ee`, not from the partial remote import. Original DESIGN and REQUIREMENTS files are retained byte-for-byte. The v0.3 README/status/validation records are archived as historical documents. No other GitHub branch was modified and no v0.4 source was pushed in this turn.
+
+The sections below describe earlier artifact history, not current runtime validation.
+
 # 本版来源与边界
 
 本版以当前对话提供的 `living_pixel_world_m1a_candidate.zip` 为输入，在工作副本中扩展到 0.3.0。输入包 SHA-256：`00332b5421975984750f65e13a9a2e943f66bb0924c0561ae19f3f460f4cfce3`。
