@@ -14,9 +14,9 @@ Authoritative RNG is keyed by seed, domain, tick, stable entity id and sample in
 
 ## Fixed update order
 
-Each tick advances the clock, player movement, near NPC movement, animal movement, projectiles and due melee impacts. Every six ticks the fine water solver executes and immediately synchronizes regional water mirrors; synchronizing at a fixed tick rather than only a caller's batch boundary is important for deterministic batching. Stamina, environmental damage, slow minute systems and active-region changes follow their fixed schedules.
+Each tick advances the clock, player movement, near NPC movement, reusable work progression/completion, animal movement, projectiles and due melee impacts. Every six ticks the fine water solver executes and immediately synchronizes regional water mirrors; synchronizing at a fixed tick rather than only a caller's batch boundary is important for deterministic batching. Stamina, environmental damage, slow minute systems and active-region changes follow their fixed schedules.
 
-The minute phase synchronizes fine water, updates weather and ecology, processes real economic inventories and worker-related production, advances society, exchanges regional water, applies structural damage/wells, completes player crafting, updates contracts/needs and reconciles active terrain reservoirs. See `game.rs` for the authoritative order, not a separate second implementation in this document.
+The minute phase synchronizes fine water, updates weather, local irrigation and ecology, excludes assigned project workers from workshop counts, processes real economic inventories and worker-related production, advances society, exchanges regional water, applies structural damage/wells, completes player crafting, updates contracts/needs and reconciles active terrain reservoirs. See `game.rs` for the authoritative order, not a separate second implementation in this document.
 
 ## Spatial resolutions
 
@@ -49,3 +49,14 @@ The complete v0.3 attachment remains the base. `geology` replaces the anonymous 
 The fixed minute phase still owns all simulation changes. Daily demography and civic transitions execute within that phase, returning failures through `advance`. Native menus and CLI parse to the same Action enum. The renderer reads lighting timers, discovery and family/civic fields without advancing them. Asynchronous persistence operates only on owned serialized bytes and never mutates a second Game.
 
 These are bounded prototypes of the systems described in the original design, not completion of hierarchical world streaming, civilization-scale governance or a full chemical simulation. See `LIVING_SYSTEMS.zh-CN.md` and the current validation ledger.
+
+
+## 0.5 reusable slice boundaries
+
+`resources::transfer_all` owns atomic multi-stack transfers and is used by both work and existing crafting reservations. `work` contains typed lifecycle state and read-only previews; `work_runtime` composes it with Game and narrow domain effects; `waterworks` is a persistent regional transfer component. These remain modules in the existing crate, not speculative runtime plugins.
+
+The new-world `scenarios::ScenarioDefinition` initializes real stocks, initial water and objectives from bounded TSV. No ongoing game system knows `river-crossing`, `dry-fields` or the custom garden's name. Runtime endpoints and views accept the same WorkSpec/Action; there is no scene-only completion mutation. Delivery receipts are emitted only at actual cargo settlement.
+
+NPC assignments only override an ordinary Work destination. Needs and navigation remain authoritative; assigned productive NPCs cannot also earn ordinary workshop wages. Job escrow contributes to the world currency total. Completion routes to actual geometry or a water component, and failure/refund behavior is explicit.
+
+See `REUSABLE_WORK.zh-CN.md` for lifecycle, limitations and validation targets. This is not a general event bus, universal task interpreter, full causal history or validated multi-agent scheduling engine.

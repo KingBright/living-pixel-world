@@ -1,27 +1,29 @@
-# Snapshot and replay format, version 3
+# Snapshot and replay format: runtime 5
 
-A snapshot stores the complete authoritative `Game` in field order, including content definitions and fingerprint, settings, all macro reservoirs, resident terrain, dormant water, persistent terrain edits, weather, cohorts and fine animals, inventory owners, people/relationships/memories, contracts, structures, player/equipment, events, budgets and the current action segment. Reopening does not simulate from seed to current time.
+This document describes source-level format contracts. No compilation, persistence test, crash simulation or cross-platform comparison was executed during the 0.5 authoring session.
 
-Binary numbers are little-endian. Indices serialize as u64, never host-sized bytes. Strings are length-prefixed UTF-8; enums use explicit numeric tags; maps use sorted key order. Duplicate keys, bad enum tags, trailing input and truncated input are rejected by the reader. The trait implementation alongside each type is the format schema. Derived chunk revision counters are intentionally not serialized because they are not authority.
+## Envelopes and canonical payload
 
-Both snapshot and replay envelopes use a 36-byte header: 8-byte magic, u32 version, u64 generation, u64 payload length, u64 payload checksum. Magic is `LPWSAVE` plus a NUL byte for snapshots and `LPWRPLY` plus a NUL for recordings. The checksum detects accidental corruption, not malicious modification. This is neither encryption nor authentication.
+A full snapshot contains the complete authoritative Game, not a request to replay from the world seed. Raw payloads start with `LPWSTAT\0` (8 bytes), followed by little-endian u32 runtime version 5 and Game field order. Game's `Binary` implementation is the schema; reordering fields requires an explicit version decision.
 
-A save base names two files, `.slot0` and `.slot1`. Writes choose a missing, invalid or older generation. A new temporary file is written and synced before replacing that slot. The other slot remains intact. Unix parent directories are synced. Readers validate candidates and choose the highest valid generation, reporting fallback when another existing candidate was invalid. Keep both files together. Concurrent writers are not supported; there is no file-lock protocol. Power-loss guarantees vary with the host filesystem and need testing.
+Snapshot and recording envelopes use a 36-byte header: 8-byte magic, u32 runtime version, u64 generation, u64 payload length, u64 checksum. Snapshot magic is `LPWSAVE\0`, replay magic is `LPWRPLY\0`. Hashes detect accidental corruption; they are not signatures or authentication. Strings are length-prefixed UTF-8, map keys canonical, host indices encoded as u64. Unknown enum tags, duplicates, trailing and truncated bytes are rejected by the reader.
 
-A recording contains its complete starting snapshot, accepted actions with tick and sequence, ending tick and expected state checksum. Replay rejects reversed time, wrong action sequence, command rejection, exceeded budgets and a final mismatch. State checksums exclude only action journal bookkeeping so compaction alone is not a world mutation. Replay file byte equality is expected only for equal recording boundaries and commands.
+## Added in runtime 5
 
-File size limit is 256 MiB. Generic collections cap at 1,048,576 entries, with tighter subsystem limits. The embedded replay snapshot uses a dedicated byte-blob reader so it is not accidentally constrained to a one-MiB Vec limit. A workload estimate bounds replay requests, but should not be treated as a proven CPU or memory sandbox.
+Game now includes WorkBoard, Waterworks and optional ScenarioState before the previous Game fields. Jobs persist stable identity, target, exact material terms and escrow, labor progress, worker identity, wage balances, lifecycle, completion result and blocked status. Bounded work receipts and actual delivery receipts are saved. Irrigation includes its originating completed job, enable flag, cumulative transfer and last transfer. Scenario state retains source TSV, briefing and resolved objective, but does not execute the initializer on load.
 
-Version 3 does not load M1a version 2 logs. No migrator is implemented; changing binary field order or simulation semantics requires a format/version policy before stable release. This source candidate must first be compiled, corruption-tested and cross-platform compared. No format compatibility or crash-recovery test was executed in the authoring environment.
+All new authoritative fields participate in `Game::checksum`. The accepted Action journal and its sequence bookkeeping remain excluded from the state hash so recording compaction does not change the world. Action tags append 41 through 48; old tags retain their numbers but Build and RepairRoad now start work, so old recordings must not be interpreted under new semantics.
 
-## Runtime 4 changes
+Runtime 5 **does not load runtime 4 or 3 snapshots or recordings**. No migrator exists. The native `--new` option additionally rejects any existing save-slot path; use a new path. Version checks in filesystem save publication refuse to replace recognizable incompatible slots.
 
-Both saved-file envelopes and embedded raw snapshot payloads carry version 4. The payload starts with the 8-byte magic `LPWSTAT\0`, followed by the little-endian u32 runtime version and the canonical Game fields. The old version 3 payload started directly with Game fields and cannot be interpreted as version 4. There is no migration implementation.
+## Persistence and replay
 
-New authoritative fields include typed geological reserves and extraction counters, NPC demographic and contact records, the council's stable nominee slate and policy state, surveyed regions, light expiry, returned carried water, and sowing mass. They are included in serialization and authoritative checksums. Command tags append 28 through 40; previous tags retain their numeric values within this new schema.
+A save base has `.slot0` and `.slot1` plus a create-new exclusive `.lock` during writing. Publish into the missing, invalid or older slot; keep the other generation. Files and (on Unix) parent directories are synced. The writer closes its owned lock handle before removing the lock. A failure to obtain the lease does not remove someone else's lock. Stale locks need deliberate recovery; there is no multi-writer distributed merge.
 
-A save-base `.lock` file provides a create-new exclusive writer lease for double-slot generation selection and publication. The owning handle is closed before unlinking the lock. Failure to acquire a lock does not remove another writer's lock. Stale locks are not automatically removed. File-header evidence of a different runtime prevents a new write from erasing that save; use a different base path.
+AsyncSaver captures validated bytes on the simulation thread, retains at most one unacknowledged request and performs filesystem work on its worker. The UI reports success only after the captured tick and committed generation are returned. Serialization is still synchronous; this is not incremental snapshots or asynchronous world streaming. Durability depends on filesystem semantics and remains untested here.
 
-`AsyncSaver` captures a validated byte payload on the caller thread, queues at most one unacknowledged request, and performs old-generation validation and filesystem publication on its worker. Success is acknowledged with the captured simulation tick and committed generation. `flush` propagates failures before load/checkpoint/normal shutdown. Host time and filesystem timing do not enter authoritative game state or replay.
+Replay stores a complete starting payload, accepted commands with tick and sequence, final tick and expected state hash. It runs ordinary Game commands/ticks. Both scene source and partially completed work may be present in that starting state. Wrong sequences, rejected commands, exhausted budgets and final mismatches are errors.
 
-This does not make snapshot serialization incremental, region loading asynchronous, or saves distributed/concurrent-editable. Normal storage failure, host filesystem semantics, durability and recovery still require real cross-platform testing.
+The save size cap remains 256 MiB; generic collections have a 1,048,576 entry bound plus domain-specific budgets. Work keeps 4096 records and 64 open orders; receipts are bounded; canceled unclaimed escrow is never silently dropped to satisfy a history budget. Memory/performance limits are defensive limits, not validated production capacity.
+
+Historical format text is retained under `docs/archive/v0.4/SAVE_FORMAT.md`.

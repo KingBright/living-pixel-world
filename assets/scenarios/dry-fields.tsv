@@ -1,0 +1,12 @@
+schema	1
+key	dry-fields
+title	Water Beside Dry Fields
+briefing	Transport is intact, but the founding fields have dry soil. Install local irrigation using the same work system as road repair. The channel moves existing surface water into soil; an empty reservoir cannot irrigate crops.
+supplier	0
+roads	1000
+focus	town	0
+objective	irrigation
+surface_l	500000
+soil_l	0
+supplies	plank	2
+supplies	rope	1

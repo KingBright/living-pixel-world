@@ -18,7 +18,7 @@ impl Pos {
     pub const fn new(x: i32, y: i32) -> Self { Self { x, y } }
     pub fn distance2(self, other: Self) -> i64 {
         let dx = i64::from(self.x) - i64::from(other.x); let dy = i64::from(self.y) - i64::from(other.y);
-        dx * dx + dy * dy
+        dx.saturating_mul(dx).saturating_add(dy.saturating_mul(dy))
     }
     pub fn manhattan(self, other: Self) -> u64 {
         u64::from(self.x.abs_diff(other.x)) + u64::from(self.y.abs_diff(other.y))

@@ -22,14 +22,17 @@ binary_struct!(Road {id,from,to,cells,bridge_cell,condition,length_m});
 pub struct Caravan {pub id:u64,pub road:usize,pub from:usize,pub to:usize,pub item:ItemId,pub quantity:u32,pub escrow:u64,pub remaining_minutes:u32,pub waiting:bool}
 binary_struct!(Caravan {id,road,from,to,item,quantity,escrow,remaining_minutes,waiting});
 #[derive(Debug,Clone,PartialEq,Eq)]
+pub struct DeliveryReceipt {pub caravan:u64,pub minute:u64,pub road_id:u64,pub from:usize,pub to:usize,pub item:ItemId,pub quantity:u32,pub payment:u64}
+binary_struct!(DeliveryReceipt {caravan,minute,road_id,from,to,item,quantity,payment});
+#[derive(Debug,Clone,PartialEq,Eq)]
 pub struct Polity {pub name:String,pub leader:u64,pub tax_permille:u16,pub legitimacy:u16,pub election_day:u64}
 binary_struct!(Polity {name,leader,tax_permille,legitimacy,election_day});
 #[derive(Debug,Clone,PartialEq,Eq)]
 pub struct Economy {
     pub settlements:Vec<Settlement>,pub buildings:Vec<Building>,pub roads:Vec<Road>,pub caravans:Vec<Caravan>,
-    pub polity:Polity,pub next_caravan:u64,pub ledger:MaterialLedger,
+    pub polity:Polity,pub next_caravan:u64,pub ledger:MaterialLedger,pub deliveries:Vec<DeliveryReceipt>,
 }
-binary_struct!(Economy {settlements,buildings,roads,caravans,polity,next_caravan,ledger});
+binary_struct!(Economy {settlements,buildings,roads,caravans,polity,next_caravan,ledger,deliveries});
 
 impl Economy {
     pub fn new(atlas:&mut Atlas,catalog:&Catalog,stream:&mut Streaming)->Result<Self> {
@@ -47,7 +50,7 @@ impl Economy {
         }
         let names=["Rivermeet","Willowbank","Highmeadow","Emberford","Reedhaven"];
         let mut result=Self {settlements:Vec::new(),buildings:Vec::new(),roads:Vec::new(),caravans:Vec::new(),
-            polity:Polity {name:"The River Compact".into(),leader:1_000_000,tax_permille:30,legitimacy:650,election_day:30},next_caravan:1,ledger:MaterialLedger::default()};
+            polity:Polity {name:"The River Compact".into(),leader:1_000_000,tax_permille:30,legitimacy:650,election_day:30},next_caravan:1,ledger:MaterialLedger::default(),deliveries:Vec::new()};
         for (index,&cell) in sites.iter().enumerate() {
             let center=atlas.centre(cell);
             let stations:BTreeSet<String>=["hand","campfire","kitchen","oven","mill","loom","sawmill","forge","kiln","workbench","brewery","apothecary","shipyard"].into_iter().map(String::from).collect();
@@ -152,7 +155,7 @@ impl Economy {
             }
             for i in completed.into_iter().rev() {town.jobs.remove(i);}
         }
-        self.advance_caravans();
+        self.advance_caravans(minute);
         if minute%60==0 {
             for si in 0..self.settlements.len() {
                 let town=&mut self.settlements[si];let at=town.center;
@@ -259,29 +262,31 @@ impl Economy {
             self.caravans.push(Caravan {id:self.next_caravan,road:ri,from,to,item,quantity,escrow,remaining_minutes:(road.length_m/50).max(1),waiting:false});self.next_caravan+=1;
         }
     }
-    fn advance_caravans(&mut self) {
+    fn advance_caravans(&mut self,minute:u64) {
         let mut done=Vec::new();
         for (i,c) in self.caravans.iter_mut().enumerate() {
             c.waiting=self.roads[c.road].condition==0;if c.waiting {continue;}
             c.remaining_minutes=c.remaining_minutes.saturating_sub(1);
             if c.remaining_minutes==0&&self.settlements[c.to].inventory.can_add(c.item,c.quantity)&&self.settlements[c.from].treasury.checked_add(c.escrow).is_some() {
-                let _=self.settlements[c.to].inventory.add(c.item,c.quantity);self.settlements[c.from].treasury+=c.escrow;done.push(i);
+                let _=self.settlements[c.to].inventory.add(c.item,c.quantity);self.settlements[c.from].treasury+=c.escrow;
+                self.deliveries.push(DeliveryReceipt{caravan:c.id,minute,road_id:self.roads[c.road].id,from:c.from,to:c.to,item:c.item,quantity:c.quantity,payment:c.escrow});
+                if self.deliveries.len()>128 {self.deliveries.remove(0);}
+                done.push(i);
             }
         }
         for i in done.into_iter().rev() {self.caravans.remove(i);}
     }
-    pub fn repair_road(&mut self,index:usize,atlas:&Atlas,stream:&mut Streaming,bag:&mut Inventory,catalog:&Catalog)->Result<()> {
+    /// Called after a work order has reserved materials and completed labor.
+    pub(crate) fn restore_road(&mut self,index:usize,atlas:&Atlas,stream:&mut Streaming)->Result<()> {
         let road=self.roads.get(index).ok_or_else(||Error::invalid("unknown road"))?;
         if road.condition==1000 {return Err(Error::invalid("road already repaired"));}
-        let plank=catalog.item_id("plank")?;let rope=catalog.item_id("rope")?;
-        if bag.count(plank)<4||bag.count(rope)<1 {return Err(Error::invalid("repair needs 4 planks and 1 rope"));}
-        bag.remove(plank,4)?;bag.remove(rope,1)?;
-        self.ledger.consumed_g+=u64::from(catalog.items[plank as usize].mass_g)*4+u64::from(catalog.items[rope as usize].mass_g);
-        let road=&mut self.roads[index];road.condition=1000;
-        if let Some(cell)=road.bridge_cell {
-            let points:Vec<_>=stream.edits.iter().filter(|(p,e)|atlas.index(**p)==Some(cell)&&e.flags&FLAG_ROAD!=0).map(|(&p,e)|(p,e.clone())).collect();
-            for (p,mut edit) in points {edit.flags|=FLAG_BRIDGE;stream.edit(atlas,p,edit)?;}
-        }
+        // Existing edit keys only: validate every point before publishing any geometry.
+        let points:Vec<_>=road.bridge_cell.map(|cell|stream.edits.iter()
+            .filter(|(p,e)|atlas.index(**p)==Some(cell)&&e.flags&FLAG_ROAD!=0)
+            .map(|(&p,e)|(p,e.clone())).collect()).unwrap_or_default();
+        if points.iter().any(|(p,_)|atlas.index(*p).is_none()) {return Err(Error::invalid("invalid road geometry"));}
+        for (p,mut edit) in points {edit.flags|=FLAG_BRIDGE;stream.edit(atlas,p,edit)?;}
+        self.roads[index].condition=1000;
         Ok(())
     }
     pub fn coin_total(&self)->u64 {self.settlements.iter().map(|s|s.treasury).sum::<u64>()+self.caravans.iter().map(|c|c.escrow).sum::<u64>()}
@@ -296,6 +301,13 @@ impl Economy {
         for r in &self.roads {
             if r.from>=self.settlements.len()||r.to>=self.settlements.len()||r.cells.iter().any(|&i|i>=atlas.cells.len())||r.bridge_cell.is_some_and(|i|i>=atlas.cells.len())||r.condition>1000 {return Err(Error::invalid("invalid road"));}
         }
+        if self.deliveries.len()>128 {return Err(Error::invalid("delivery receipt budget exceeded"));}
+        let mut receipt_ids=BTreeSet::new();
+        for d in &self.deliveries {
+            if d.caravan>=self.next_caravan||!receipt_ids.insert(d.caravan)||d.from>=5||d.to>=5||d.item as usize>=catalog.items.len()||d.quantity==0 {
+                return Err(Error::invalid("invalid delivery receipt"));
+            }
+        }
         for c in &self.caravans {
             if c.road>=self.roads.len()||c.from>=5||c.to>=5||c.item as usize>=catalog.items.len()||c.quantity==0 {return Err(Error::invalid("invalid cargo"));}
         }
@@ -307,12 +319,13 @@ pub fn reserve_job(bag:&mut Inventory,catalog:&Catalog,recipe:u16,batches:u32,mi
     let definition=catalog.recipes.get(recipe as usize).ok_or_else(||Error::invalid("unknown recipe"))?;
     if !bag.contains_all(&definition.inputs,batches) {return Err(Error::invalid("missing crafting ingredients"));}
     let due_minute=minute.checked_add(u64::from(definition.minutes)*u64::from(batches)).ok_or_else(||Error::invalid("craft time overflow"))?;
-    let mut next=bag.clone();let mut reserved=Inventory::default();
-    for &(item,n) in &definition.inputs {
-        let amount=n.checked_mul(batches).ok_or_else(||Error::invalid("craft quantity overflow"))?;
-        next.transfer(&mut reserved,item,amount)?;
-    }
-    *bag=next;Ok(ProductionJob {recipe,batches,due_minute,reserved})
+    let rows:Vec<_>=definition.inputs.iter().map(|&(item,n)|
+        Ok((item,n.checked_mul(batches).ok_or_else(||Error::invalid("craft quantity overflow"))?)))
+        .collect::<Result<_>>()?;
+    let cost=crate::resources::quantities(&rows)?;
+    let mut reserved=Inventory::default();
+    crate::resources::transfer_all(bag,&mut reserved,&cost)?;
+    Ok(ProductionJob {recipe,batches,due_minute,reserved})
 }
 pub fn validate_job(job:&ProductionJob,catalog:&Catalog)->Result<()> {
     let definition=catalog.recipes.get(job.recipe as usize).ok_or_else(||Error::invalid("unknown queued recipe"))?;
@@ -371,5 +384,48 @@ mod living_resource_tests {
         unprotected.economy.minute(&mut unprotected.atlas,&unprotected.catalog,&mut unprotected.ecology,60,false);
         assert_eq!(protected.economy.settlements[0].inventory.count(log),0);
         assert_eq!(unprotected.economy.settlements[0].inventory.count(log),6);
+    }
+}
+
+#[cfg(test)]
+mod work_delivery_tests {
+    use super::*;
+    use crate::{Action,Game,Settings,work::WorkStatus};
+    #[test]
+    fn reopening_a_crossing_enables_a_real_debit_transit_credit_path() {
+        let mut g=Game::new_scenario(Settings{seed:42,size_m:1024,active_radius:0,sandbox:false},"river-crossing").unwrap();
+        for w in &mut g.weather.cells {w.kind=crate::weather::WeatherKind::Clear;}
+        let total=g.coin_total();
+        g.economy.dispatch_caravans(&g.catalog);
+        assert!(!g.economy.caravans.iter().any(|c|c.road==0));
+        g.command(g.scenario_action().unwrap()).unwrap();let job=*g.work.orders.keys().next_back().unwrap();
+        for _ in 0..g.work.orders[&job].labor_ticks {g.tick+=1;g.advance_work().unwrap();}
+        assert_eq!(g.work.orders[&job].status,WorkStatus::Completed);
+        let stock=g.economy.settlements[1].inventory.clone();
+        g.economy.dispatch_caravans(&g.catalog);
+        let caravan=g.economy.caravans.iter().find(|c|c.road==0).expect("shortage has a supplier").clone();
+        assert_eq!(stock,g.economy.settlements[1].inventory,"opening/dispatch is not arrival");
+        let minute=g.minute();for _ in 0..caravan.remaining_minutes {g.economy.advance_caravans(minute);}
+        let receipt=g.economy.deliveries.iter().find(|r|r.caravan==caravan.id).unwrap();
+        assert_eq!(receipt.road_id,g.economy.roads[0].id);
+        assert_eq!(g.economy.settlements[caravan.to].inventory.count(caravan.item),stock.count(caravan.item)+caravan.quantity);
+        let after=g.economy.settlements[caravan.to].inventory.clone();g.economy.advance_caravans(minute);
+        assert_eq!(g.economy.settlements[caravan.to].inventory,after);assert_eq!(g.coin_total(),total);
+    }
+    #[test]
+    fn a_worker_on_a_project_cannot_also_generate_a_workshop_wage() {
+        let mut g=Game::new_scenario(Settings{seed:42,size_m:1024,active_radius:0,sandbox:false},"dry-fields").unwrap();
+        for w in &mut g.weather.cells {w.kind=crate::weather::WeatherKind::Clear;}
+        g.command(g.scenario_action().unwrap()).unwrap();let job=*g.work.orders.keys().next_back().unwrap();
+        let npc=g.society.people.iter().find(|p|p.adult(0)).unwrap().id;let at=g.player.position;
+        {let p=g.society.person_mut(npc).unwrap();p.position=at;p.workplace=at.tile();p.hunger=100;p.fatigue=100;}
+        g.command(Action::HireWork{id:job,npc}).unwrap();
+        let purse=g.society.person(npc).unwrap().coins;let assignments=g.work_assignments();
+        g.society.minute_with_work(&g.atlas,&g.stream,&mut g.economy,&g.catalog,&g.weather,540,g.player.position,0,&assignments);
+        assert_eq!(g.society.person(npc).unwrap().coins,purse);
+        let town=g.society.person(npc).unwrap().settlement;
+        let expected=g.society.people.iter().filter(|p|p.settlement==town&&p.hp>0&&p.intent==crate::society::Intent::Work
+            &&p.position.tile().distance2(p.workplace)<=16&&!assignments.contains_key(&p.id)).count() as u16;
+        assert_eq!(g.economy.settlements[town].workers_active,expected);
     }
 }

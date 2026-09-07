@@ -17,3 +17,12 @@
 - New demographic ids include deceased records. Births mint no coins; estates settle once. Nominee slates persist for the term and ballots are one per player per term.
 - Survey, item uses, dialogue and policy menus issue Actions. Keep their daily guards and material transfers in the runtime, not only in UI checks.
 - AsyncSaver moves serialized bytes to a disk worker; it does not own a live Game. Consume acknowledgements before reporting save success, and flush before load/checkpoint/exit. Never break another writer's lock.
+
+## 0.5 work and scenario rules
+
+- Read `docs/REUSABLE_WORK.zh-CN.md`. Do not add scene-name branches to ongoing simulation. Scene TSV is fresh-world configuration, not executable gameplay.
+- Build/RepairRoad already delegate to work. Do not restore an instant-build or free-repair bypass. Shared reservation is `resources::transfer_all`.
+- Successful previews are stale immediately; submit revalidates. Resources belong to an inventory owner, job escrow, or an explicit sink. Cancellation leaves a claimable escrow and earned wages are never clawed back.
+- NPC jobs use existing needs/navigation and must not also generate workshop productivity or workshop pay. Irrigation moves existing same-region reservoirs; bridge completion cannot set prices or synthesize delivery.
+- Runtime version is 5. No version-4 migrator exists. Include new authority in schema, validation, hash and replay. Keep original DESIGN and REQUIREMENTS unchanged.
+- This candidate has not been compiled, Rust-tested or launched. Static checks and bundle verification are different evidence. Never mark the GitHub partial upload complete based on this local bundle.

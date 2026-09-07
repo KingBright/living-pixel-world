@@ -2,7 +2,7 @@ use std::collections::{BTreeMap,BTreeSet};
 use crate::{actions::*,binary_struct,codec::Binary,content::{Catalog,Diet},ecology::{Ecology,Herd},economy::{self,Economy,ProductionJob},navigation::walkable,
     quests::{ContractStatus,Goal,QuestBook},society::{Intent,Memory,Society},streaming::{self,Streaming,TileEdit},terrain::*,types::*,weather::Weather,Error,Result};
 
-pub const RUNTIME_VERSION:u32=4;
+pub const RUNTIME_VERSION:u32=5;
 pub const MAX_ACTIONS:usize=100_000;
 
 #[derive(Debug,Clone,PartialEq,Eq)]
@@ -35,12 +35,13 @@ binary_struct!(WorldEvent {id,tick,at,kind,text});
 
 #[derive(Debug,Clone)]
 pub struct Game {
+    pub work:crate::work::WorkBoard,pub waterworks:crate::waterworks::Waterworks,pub scenario:Option<crate::scenarios::ScenarioState>,
     pub settings:Settings,pub tick:u64,pub catalog:Catalog,pub atlas:Atlas,pub stream:Streaming,pub weather:Weather,
     pub ecology:Ecology,pub economy:Economy,pub society:Society,pub quests:QuestBook,pub player:Player,pub council:crate::civic::Council,
     pub structures:BTreeMap<u64,Structure>,pub loot:BTreeMap<u64,GroundLoot>,pub projectiles:Vec<Projectile>,
     pub water:WaterLedger,pub initial_coins:u64,pub next_id:u64,pub events:Vec<WorldEvent>,pub actions:Vec<RecordedAction>,pub next_sequence:u64,
 }
-binary_struct!(Game {settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
+binary_struct!(Game {work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,structures,loot,projectiles,water,initial_coins,next_id,events,actions,next_sequence});
 impl Game {
     pub fn new(settings:Settings)->Result<Self> {Self::with_catalog(settings,Catalog::builtin()?)}
     pub fn with_catalog(settings:Settings,catalog:Catalog)->Result<Self> {
@@ -75,7 +76,7 @@ impl Game {
         let active=stream.active_ids(&atlas);ecology.promote(&atlas,&catalog,&active);
         let initial_water=atlas.total_water();let initial_coins=economy.coin_total()+society.coin_total()+200;
         let council=crate::civic::Council::new(&society,0);
-        let mut game=Self {settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
+        let mut game=Self {work:crate::work::WorkBoard::default(),waterworks:crate::waterworks::Waterworks::default(),scenario:None,settings,tick:8*60*TICKS_PER_MINUTE,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures:BTreeMap::new(),loot:BTreeMap::new(),projectiles:Vec::new(),water:WaterLedger{initial_l:initial_water,..WaterLedger::default()},initial_coins,next_id:10_000_000,
             events:Vec::new(),actions:Vec::new(),next_sequence:0};
         game.emit("arrival","You arrive at Rivermeet. The valley is already at work.",start,None);
@@ -88,11 +89,11 @@ impl Game {
         // Only authoritative state belongs in the hash. Journal segment boundaries do not.
         let mut bytes=Vec::new();RUNTIME_VERSION.encode(&mut bytes);
         macro_rules! fields {($($field:ident),* $(,)?)=>{$(self.$field.encode(&mut bytes);)*};}
-        fields!(settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
+        fields!(work,waterworks,scenario,settings,tick,catalog,atlas,stream,weather,ecology,economy,society,quests,player,council,
             structures,loot,projectiles,water,initial_coins,next_id,events);
         sim_core::checksum64(bytes)
     }
-    pub fn coin_total(&self)->u64 {self.economy.coin_total()+self.society.coin_total()+self.quests.coin_total()+self.player.coins}
+    pub fn coin_total(&self)->u64 {self.economy.coin_total()+self.society.coin_total()+self.quests.coin_total()+self.player.coins+self.work.escrow_coins()}
     pub fn emit(&mut self,kind:&str,text:&str,at:Pos,town:Option<usize>) {
         let id=self.next_id;self.next_id+=1;
         self.events.push(WorldEvent{id,tick:self.tick,at,kind:kind.into(),text:text.into()});
@@ -123,6 +124,7 @@ impl Game {
     pub fn command(&mut self,action:Action)->Result<String> {
         if self.actions.len()>=MAX_ACTIONS {return Err(Error::invalid("action segment full; checkpoint it before more commands"));}
         if self.player.hp==0&&!matches!(action,Action::Respawn) {return Err(Error::invalid("you are incapacitated; respawn to continue"));}
+        if self.next_sequence==u64::MAX||self.next_id>u64::MAX-1_000_000||self.work.next_receipt>u64::MAX-1024 {return Err(Error::invalid("identity or work-receipt budget exhausted"));}
         let response=self.apply(&action)?;
         self.actions.push(RecordedAction {tick:self.tick,sequence:self.next_sequence,action});self.next_sequence+=1;
         self.stream.sync_totals(&mut self.atlas);
@@ -130,6 +132,14 @@ impl Game {
     }
     fn apply(&mut self,action:&Action)->Result<String> {
         match *action {
+            Action::StartWork{spec}=>self.start_work(spec),
+            Action::PauseWork{id}=>self.pause_work(id),
+            Action::ResumeWork{id}=>self.resume_work(id),
+            Action::CancelWork{id}=>self.cancel_work(id),
+            Action::RefundWork{id}=>self.claim_work_refund(id),
+            Action::HireWork{id,npc}=>self.hire_worker(id,npc),
+            Action::ReleaseWork{id}=>self.release_worker(id),
+            Action::ToggleIrrigation{id}=>self.toggle_irrigation(id),
             Action::Talk{npc,topic}=>self.converse(npc,topic),
             Action::Give{npc,item,quantity}=>self.give_item(npc,item,quantity),
             Action::Register{town}=>self.register_citizen(town as usize),
@@ -145,6 +155,7 @@ impl Game {
             Action::Survey{at}=>self.survey(at),
             Action::Move{dx,dy}=>{
                 if !(-1..=1).contains(&dx)||!(-1..=1).contains(&dy) {return Err(Error::invalid("movement axes must be -1, 0, or 1"));}
+                if dx!=0||dy!=0 {self.pause_player_work();}
                 self.player.dx=dx;self.player.dy=dy;if dx!=0||dy!=0 {self.player.facing=Pos::new(i32::from(dx),i32::from(dy));self.player.sleeping=false;}
                 Ok("movement updated".into())
             }
@@ -193,14 +204,14 @@ impl Game {
             }
             Action::Attack=>{
                 if self.tick<self.player.attack_ready||self.player.stamina<12 {return Err(Error::invalid("attack is cooling down or stamina is too low"));}
-                self.player.stamina-=12;self.player.attack_ready=self.tick+32;self.player.swing_tick=Some(self.tick+9);self.player.sleeping=false;Ok("Attack committed.".into())
+                self.pause_player_work();self.player.stamina-=12;self.player.attack_ready=self.tick+32;self.player.swing_tick=Some(self.tick+9);self.player.sleeping=false;Ok("Attack committed.".into())
             }
             Action::Dodge=>{
                 if self.tick<self.player.dodge_until+30||self.player.stamina<25 {return Err(Error::invalid("cannot dodge yet"));}
-                self.player.stamina-=25;self.player.dodge_until=self.tick+14;self.player.invulnerable_until=self.tick+10;Ok("Dodge.".into())
+                self.pause_player_work();self.player.stamina-=25;self.player.dodge_until=self.tick+14;self.player.invulnerable_until=self.tick+10;Ok("Dodge.".into())
             }
             Action::Fire{target}=>self.fire_arrow(target),
-            Action::Build{kind,at}=>self.build(kind,at),
+            Action::Build{kind,at}=>self.start_work(crate::work::WorkSpec::Construct{kind,at}),
             Action::ToggleGate{id}=>{
                 let gate=self.structures.get(&id).ok_or_else(||Error::invalid("unknown structure"))?;
                 self.require_near(gate.at,4)?;if gate.kind!=BuildKind::Gate {return Err(Error::invalid("structure is not a gate"));}
@@ -210,10 +221,8 @@ impl Game {
                 self.emit("gate",if open{"The sluice gate opened."}else{"The sluice gate closed."},at,None);Ok(if open{"Gate open."}else{"Gate closed."}.into())
             }
             Action::RepairRoad{road}=>{
-                let r=self.economy.roads.get(road as usize).ok_or_else(||Error::invalid("unknown road"))?;
-                let at=r.bridge_cell.map(|i|self.atlas.centre(i)).unwrap_or(self.economy.settlements[r.from].center);self.require_near(at,12)?;
-                self.economy.repair_road(road as usize,&self.atlas,&mut self.stream,&mut self.player.inventory,&self.catalog)?;
-                self.emit("repair","A trade crossing has been restored.",at,Some(0));Ok("The road is open to trade.".into())
+                let id=self.economy.roads.get(road as usize).ok_or_else(||Error::invalid("unknown road"))?.id;
+                self.start_work(crate::work::WorkSpec::RepairRoad{road:id})
             }
             Action::CleanWater{at}=>{
                 self.require_near(at,3)?;let cell=self.atlas.index(at).ok_or_else(||Error::invalid("outside world"))?;
@@ -238,7 +247,7 @@ impl Game {
                 if theft {self.player.wanted=(self.player.wanted+100).min(1000);self.emit("theft","Goods were taken without their owners consent.",at,None);}
                 Ok("Loot collected.".into())
             }
-            Action::Rest{sleeping}=>{self.player.sleeping=sleeping;self.player.dx=0;self.player.dy=0;Ok(if sleeping{"Resting."}else{"Awake."}.into())}
+            Action::Rest{sleeping}=>{if sleeping {self.pause_player_work();}self.player.sleeping=sleeping;self.player.dx=0;self.player.dy=0;Ok(if sleeping{"Resting."}else{"Awake."}.into())}
             Action::Respawn=>{
                 if self.player.hp!=0 {return Err(Error::invalid("you are not incapacitated"));}
                 let penalty=self.player.coins/10;self.player.coins-=penalty;self.economy.settlements[0].treasury+=penalty;
@@ -340,47 +349,6 @@ impl Game {
         else {self.player.inventory.transfer(&mut chest.inventory,item,quantity)?;}
         Ok("Storage transfer settled.".into())
     }
-    fn build(&mut self,kind:BuildKind,at:Pos)->Result<String> {
-        self.require_near(at,4)?;
-        if self.structures.len()>=10000||self.structures.values().any(|s|s.footprint.iter().any(|(p,_)|*p==at)) {return Err(Error::invalid("building limit reached or site occupied"));}
-        let costs:&[(&str,u32)]=match kind {
-            BuildKind::Campfire=>&[("firewood",2),("stone",2)],BuildKind::Gate=>&[("plank",4),("rope",1)],
-            BuildKind::Bridge=>&[("plank",4),("rope",1)],BuildKind::Wall=>&[("stone",3)],
-            BuildKind::Farm=>&[("seed",1)],BuildKind::Well=>&[("stone",5),("rope",1)],BuildKind::Chest=>&[("plank",2),("nail",2)],
-        };
-        let ingredients:Vec<_>=costs.iter().map(|&(key,n)|Ok((self.catalog.item_id(key)?,n))).collect::<Result<_>>()?;
-        if !self.player.inventory.contains_all(&ingredients,1) {return Err(Error::invalid("missing construction materials"));}
-        let mut footprint=Vec::new();let width=if kind==BuildKind::Gate||kind==BuildKind::Bridge {5}else{1};
-        for j in 0..width {
-            let at=at.offset(j-width/2,0);if self.atlas.index(at).is_none()||self.stream.tile(&self.atlas,at).flags&FLAG_WALL!=0||self.structures.values().any(|s|s.footprint.iter().any(|(p,_)|*p==at)) {return Err(Error::invalid("building footprint overlaps an obstruction"));}
-            footprint.push((at,self.stream.tile(&self.atlas,at).elevation_dm));
-        }
-        if self.stream.edits.len()+footprint.len()>1_000_000 {return Err(Error::invalid("terrain edit budget exhausted"));}
-        if kind==BuildKind::Farm {
-            let i=self.atlas.index(at).expect("validated build position");
-            if self.atlas.cells[i].plants.len()>=16 {return Err(Error::invalid("farm patch budget exhausted"));}
-        }
-        let mut bag=self.player.inventory.clone();for &(item,n) in &ingredients {bag.remove(item,n)?;}
-        let id=self.next_id;self.next_id+=1;self.player.inventory=bag;
-        for &(p,elevation) in &footprint {
-            let mut edit=self.stream.edits.get(&p).cloned().unwrap_or_default();
-            match kind {
-                BuildKind::Gate=>{edit.elevation_dm=Some(elevation.saturating_add(25));edit.flags|=FLAG_GATE|FLAG_WALL;}
-                BuildKind::Wall=>{edit.elevation_dm=Some(elevation.saturating_add(25));edit.flags|=FLAG_WALL;}
-                BuildKind::Bridge=>{edit.flags|=FLAG_BRIDGE;}
-                BuildKind::Farm=>{edit.flags|=FLAG_FARM;}
-                _=>{}
-            }
-            self.stream.edit(&self.atlas,p,edit)?;
-        }
-        if kind==BuildKind::Farm {
-            let i=self.atlas.index(at).expect("validated build position");let species=self.catalog.plants.iter().position(|p|p.key=="wheat").expect("required crop");
-            self.atlas.cells[i].plants.push(PlantPatch {species:species as u16,biomass_g:100,capacity_g:100_000,age_days:0,growth_remainder:0,seed_bank:32});
-        }
-        self.economy.ledger.consumed_g+=self.catalog.mass(&ingredients);
-        self.structures.insert(id,Structure{id,kind,at,health:1000,open:false,footprint,inventory:Inventory::default()});
-        self.emit("construction",&format!("A {kind:?} was built."),at,None);Ok(format!("Built {kind:?}, structure #{id}."))
-    }
     fn claim(&mut self,id:u64)->Result<String> {
         let c=self.quests.find(id).ok_or_else(||Error::invalid("unknown contract"))?.clone();
         if c.status!=ContractStatus::Accepted {return Err(Error::invalid("contract has not been accepted"));}
@@ -413,7 +381,7 @@ impl Game {
         let dx=target.x*256+128-self.player.position.x;let dy=target.y*256+128-self.player.position.y;
         let length=isqrt((i64::from(dx).pow(2)+i64::from(dy).pow(2)) as u64) as i64;
         if length==0 {return Err(Error::invalid("choose a different target"));}
-        let arrow=self.catalog.item_id("arrow")?;self.player.inventory.remove(arrow,1)?;
+        let arrow=self.catalog.item_id("arrow")?;self.player.inventory.remove(arrow,1)?;self.pause_player_work();
         self.economy.ledger.consumed_g+=u64::from(self.catalog.items[arrow as usize].mass_g);
         let id=self.next_id;self.next_id+=1;
         self.projectiles.push(Projectile {id,position:self.player.position,vx:(i64::from(dx)*100/length) as i32,vy:(i64::from(dy)*100/length) as i32,damage:35,expires:self.tick+180});
@@ -429,9 +397,11 @@ impl Game {
     pub fn advance(&mut self,ticks:u64)->Result<()> {
         if ticks>60_000 {return Err(Error::invalid("advance batches are limited to 60000 ticks"));}
         self.tick.checked_add(ticks).ok_or_else(||Error::invalid("simulation clock exhausted"))?;
+        if self.work.next_receipt>u64::MAX-1024 {return Err(Error::invalid("work-receipt budget exhausted"));}
         for _ in 0..ticks {
             self.tick+=1;self.move_player();
             self.society.motion(&self.atlas,&self.stream,self.player.position,self.tick);
+            self.advance_work()?;
             self.move_animals();self.move_projectiles();
             if self.player.swing_tick==Some(self.tick) {self.player.swing_tick=None;self.resolve_melee();}
             if self.tick%6==0 {hydrology::step(&mut self.stream.active);self.stream.sync_totals(&mut self.atlas);}
@@ -464,12 +434,18 @@ impl Game {
     fn minute_step(&mut self)->Result<()> {
         let minute=self.minute();self.stream.sync_totals(&mut self.atlas);
         self.weather.step(&mut self.atlas,minute,&mut self.water);
+        self.waterworks.minute(&mut self.atlas);
         self.ecology.minute(&mut self.atlas,&self.catalog,&self.weather,minute,&mut self.water);
         // Market water collection moves ground water into item inventories; no hidden source.
         let before=self.atlas.total_water();
+        let assignments=self.work_assignments();
+        for (i,town) in self.economy.settlements.iter_mut().enumerate() {
+            town.workers_active=self.society.people.iter().filter(|p|p.settlement==i&&p.hp>0&&p.intent==Intent::Work
+                &&p.position.tile().distance2(p.workplace)<=16&&!assignments.contains_key(&p.id)).count() as u16;
+        }
         self.economy.minute(&mut self.atlas,&self.catalog,&mut self.ecology,minute,self.council.forest_protection);
         let after=self.atlas.total_water();if before>=after {self.water.harvested_l+=before-after;}
-        self.society.minute(&self.atlas,&self.stream,&mut self.economy,&self.catalog,&self.weather,minute,self.player.position,self.player.wanted);
+        self.society.minute_with_work(&self.atlas,&self.stream,&mut self.economy,&self.catalog,&self.weather,minute,self.player.position,self.player.wanted,&assignments);
         let gates=self.structures.values().filter(|s|s.kind==BuildKind::Gate&&!s.open).filter_map(|s|self.atlas.index(s.at)).collect();
         let active=self.stream.active_ids(&self.atlas);
         streaming::regional_water(&mut self.atlas,&active,&gates,&mut self.water);
@@ -644,6 +620,8 @@ impl Game {
         if self.settings.seed!=self.atlas.seed||self.settings.size_m!=self.atlas.size_m||self.settings.active_radius!=self.stream.radius||self.tick>u64::MAX-1_000_000 {return Err(Error::invalid("inconsistent world settings or time"));}
         if self.player.hp>100||self.player.stamina>100||self.player.hunger>1000||self.player.wanted>1000||self.atlas.index(self.player.position.tile()).is_none()||!(-1..=1).contains(&self.player.dx)||!(-1..=1).contains(&self.player.dy) {return Err(Error::invalid("invalid player state"));}
         self.player.inventory.validate(&self.catalog)?;
+        self.validate_work()?;
+        if let Some(scenario)=&self.scenario {scenario.validate(self)?;}
         if self.player.crafting.len()>4||self.structures.len()>10000||self.loot.len()>100_000||self.projectiles.len()>128||self.events.len()>256||self.actions.len()>MAX_ACTIONS {return Err(Error::invalid("entity budget exceeded"));}
         if self.player.spare_equipment.len()>32 {return Err(Error::invalid("equipment rack exceeds budget"));}
         for e in self.player.equipment.iter().chain(&self.player.spare_equipment) {

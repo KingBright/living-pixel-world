@@ -19,6 +19,7 @@ fn arguments(line:&str)->Result<Vec<String>> {
 pub fn parse(game:&Game,line:&str)->Result<Option<Request>> {
     let args=arguments(line)?;if args.is_empty(){return Ok(None);}
     let v:Vec<&str>=args.iter().map(String::as_str).collect();
+    if let Some(request)=crate::work_protocol::parse(game,&v)? {return Ok(Some(request));}
     let request=match v.as_slice() {
         ["move",x,y]=>Request::Action(Action::Move{dx:number(x)?,dy:number(y)?}),
         ["gather"]=>Request::Action(Action::Gather{at:game.player.position.tile(),item:None,quantity:1}),
@@ -92,6 +93,7 @@ pub fn status(game:&Game)->String {
         game.society.people.iter().filter(|p|p.hp>0).count(),game.ecology.population(),game.stream.active.chunks().len(),game.atlas.total_water(),game.water.residual(game.atlas.total_water()),i128::from(game.coin_total())-i128::from(game.initial_coins),game.checksum())
 }
 pub fn query(game:&Game,args:&[String])->Result<String> {
+    if args.first().is_some_and(|n|crate::work_protocol::structured(n)) {return crate::work_protocol::query_json(game,args);}
     let get=|i:usize|args.get(i).map(String::as_str).ok_or_else(||Error::invalid("missing query argument"));
     Ok(match get(0)? {
         "status"=>return Ok(status(game)),
@@ -144,4 +146,4 @@ fn parse_topic(s:&str)->Result<crate::civic::Topic> {
     use crate::civic::Topic;
     match s {"greeting"=>Ok(Topic::Greeting),"news"=>Ok(Topic::News),"work"=>Ok(Topic::Work),"family"=>Ok(Topic::Family),"politics"=>Ok(Topic::Politics),_=>Err(Error::invalid("topic must be greeting, news, work, family or politics"))}
 }
-pub const HELP:&str="population | family NPC | council | survey [X Y] | geology [X Y]\ntalk NPC [greeting|news|work|family|politics] | give NPC ITEM COUNT\ncitizen TOWN | faction 0..2 | stand | vote CANDIDATE | donate TOWN COINS\ntax PERMILLE | policy relief|forest on|off\nuse ITEM [X Y] | plant SPECIES [X Y] | repair-equipment\nstatus | inventory | recipes | quests | people | roads | buildings | events\ninspect X Y | talk NPC_ID | market TOWN\nmove DX DY | ticks N | wait GAME_MINUTES | rest | wake\ngather [ITEM COUNT [X Y]] | craft RECIPE BATCHES | cancel SLOT\nbuy TOWN ITEM COUNT | sell TOWN ITEM COUNT | eat ITEM | equip ITEM\nattack | dodge | shoot X Y | ignite X Y | respawn\nbuild campfire|gate|bridge|wall|farm|well|chest X Y | gate ID | repair ROAD\nclean X Y | accept ID | claim ID | abandon ID | loot ID\ndeposit CHEST ITEM N | withdraw CHEST ITEM N\nsave PATH | load PATH | checkpoint PATH | render PATH | record PATH\nverify | assert water | assert coins | assert alive\nSandbox only: teleport X Y | teleport town ID | teleport quest ID | rain MM | pour X Y LITRES | height X Y DM";
+pub const HELP:&str="scenario | preview objective|repair ROAD|irrigation [X Y]|build KIND X Y\nwork objective|repair ROAD|irrigation [X Y]|build KIND X Y\nprojects | project ID|latest | work-receipts | waterworks | logistics\nwork pause|resume|cancel|refund|release ID|latest | work hire ID|latest NPC\nirrigation toggle ID\npopulation | family NPC | council | survey [X Y] | geology [X Y]\ntalk NPC [greeting|news|work|family|politics] | give NPC ITEM COUNT\ncitizen TOWN | faction 0..2 | stand | vote CANDIDATE | donate TOWN COINS\ntax PERMILLE | policy relief|forest on|off\nuse ITEM [X Y] | plant SPECIES [X Y] | repair-equipment\nstatus | inventory | recipes | quests | people | roads | buildings | events\ninspect X Y | talk NPC_ID | market TOWN\nmove DX DY | ticks N | wait GAME_MINUTES | rest | wake\ngather [ITEM COUNT [X Y]] | craft RECIPE BATCHES | cancel SLOT\nbuy TOWN ITEM COUNT | sell TOWN ITEM COUNT | eat ITEM | equip ITEM\nattack | dodge | shoot X Y | ignite X Y | respawn\nbuild campfire|gate|bridge|wall|farm|well|chest X Y | gate ID | repair ROAD\nclean X Y | accept ID | claim ID | abandon ID | loot ID\ndeposit CHEST ITEM N | withdraw CHEST ITEM N\nsave PATH | load PATH | checkpoint PATH | render PATH | record PATH\nverify | assert water | assert coins | assert alive\nSandbox only: teleport X Y | teleport town ID | teleport quest ID | rain MM | pour X Y LITRES | height X Y DM";

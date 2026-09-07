@@ -1,3 +1,17 @@
+# Runtime 5 additions
+
+World creation accepts `--scenario river-crossing`, `--scenario dry-fields`, or a UTF-8 TSV path. It is mutually exclusive with `--load`. Configuring a scene never bypasses normal play permissions; instrumentation still requires a sandbox world.
+
+Read-only structured queries: `scenario`, `preview objective`, `preview repair ROAD_INDEX`, `preview irrigation [X Y]`, `preview build KIND X Y`, `projects`, `project ID|latest`, `work-receipts`, `waterworks`, `logistics`. For these queries the CLI emits `{"ok":true,"tick":N,"data":...}` with a real JSON value, not a JSON string nested in `message`. Existing query reply shapes are unchanged.
+
+Commands: `work objective`, `work repair ROAD_INDEX`, `work irrigation [X Y]`, `work build KIND X Y`; `work pause|resume|cancel|refund|release ID|latest`; `work hire ID|latest NPC`; `irrigation toggle ID`. Existing `build ...` and `repair ROAD_INDEX` also start jobs rather than completing instantly. Numeric IDs in the recorded Actions are stable even when CLI input used `latest`.
+
+Material reservations and work quotes are checked again at submission. `allowed` in a preview is not a token authorizing later changes. `projects` displays at most the latest 64 jobs, `work-receipts` at most 64 recent facts, and `logistics` at most 32 recent deliveries plus current cargo. Data is bounded, not an entire-world dump.
+
+`assert work` requires at least one job and all retained jobs completed. `assert irrigation` requires a channel with nonzero cumulative transfer. These are script assertions; no script execution is claimed in the source candidate. Full behavior and limits: [reusable work](REUSABLE_WORK.zh-CN.md).
+
+---
+
 # Agent / CLI protocol
 
 Run `cargo run --release --locked -p world_cli -- shell --save saves/agent`. It consumes UTF-8 commands from stdin. `quit` ends the session; EOF also ends it. `--save` writes the final state on normal termination. `save PATH` writes immediately, and `load PATH` replaces the current session and recording base. No server, socket, subprocess evaluator or implicit shell execution is included.
@@ -99,4 +113,4 @@ repair-equipment
 
 `talk` is now a mutating Action with a daily contact reward guard, not only a read-only query. `family`, `population`, `council` and `geology` are bounded-purpose views; they do not themselves execute a gameplay action. Ordinary geology queries require prior survey. Candidate id 0 is the player, not an NPC index. NPC ids remain persistent ids starting at 1000000. Registering citizenship transfers 10 copper to a real treasury. Voting does not create coins. Policy commands require actual office and proximity to Rivermeet. Direct item uses consume one item, not an arbitrary stack.
 
-Version 4 snapshots are incompatible with version 3. Prefer new paths such as `saves/agent-v4`. Do not change binary version headers to bypass schema checks. See `LIVING_SYSTEMS.zh-CN.md` for constraints and what remains incomplete.
+Historical version 4 snapshots were incompatible with version 3. The current runtime is 5 and rejects both; prefer new paths such as `saves/agent-v5`. Do not change binary version headers to bypass schema checks. See `LIVING_SYSTEMS.zh-CN.md` for constraints and what remains incomplete.

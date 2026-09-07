@@ -1,0 +1,17 @@
+# Run with --scenario dry-fields --size 1024 --radius 0.
+scenario
+preview objective
+work objective
+wait 8
+projects
+assert work
+wait 2
+waterworks
+verify
+assert water
+assert coins
+# Whether water is currently flowing is reported, not assumed.
+# The unit tests exercise nonempty, empty and saturated reservoirs separately.
+save out/irrigation-v5
+record out/irrigation-work.lpwr
+render out/irrigation-work.bmp

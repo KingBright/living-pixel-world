@@ -1,0 +1,8 @@
+schema	1
+key	community-garden
+title	A Shared Garden
+briefing	Prepare a garden using the same construction work lifecycle. Seeds come from the player's real starting inventory. This file is loaded by path without adding a runtime scenario branch.
+supplier	0
+roads	1000
+focus	town	0
+objective	farm

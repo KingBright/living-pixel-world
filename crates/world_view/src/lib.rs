@@ -1,5 +1,6 @@
 //! Software pixel renderer. Reads the authoritative world; never advances or changes it.
 #![forbid(unsafe_code)]
+mod work_ui;
 use std::{fs::File, io::Write, path::Path};
 use sim_core::splitmix64;
 use world_runtime::{Action, BuildKind, Game, Pos, Position, Result};
@@ -13,7 +14,7 @@ const PAPER: u32 = 0xebe3cb;
 const ACCENT: u32 = 0x95c9b1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use }
+pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work }
 #[derive(Debug, Clone)]
 pub struct UiState {
     pub panel: Panel,
@@ -30,7 +31,7 @@ pub struct UiState {
 impl Default for UiState {
     fn default() -> Self {
         Self { panel: Panel::None, selection: 0, inspect: None,
-            message: "The valley does not wait for its visitor. H: controls".into(),
+            message: "WASD: move. V: projects and costs. H: controls. P: pause. Menus do not pause time.".into(),
             build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None }
     }
 }
@@ -38,6 +39,7 @@ impl Default for UiState {
 pub struct MenuEntry { pub label: String, pub detail: String, pub action: Option<Action> }
 pub fn menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     match ui.panel {
+        Panel::Work => work_ui::entries(game,ui),
         Panel::Inventory => {
             let mut entries:Vec<_>=game.player.inventory.stacks.iter().map(|(&id,&n)| {
                 let d=&game.catalog.items[id as usize];
@@ -251,6 +253,7 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
         }
         if cell.fire>0&&n%4==0 {flame(frame,sx,sy,game.tick+n);}
     }}
+    work_ui::sites(game,frame);
     for (i,b) in game.economy.buildings.iter().enumerate() {
         let p=b.origin.offset(i32::from(b.width)/2,i32::from(b.height));let (x,y)=point(game,p);
         if x> -250&&x<WIDTH as i32+250&&y> -250&&y<HEIGHT as i32+250 {objects.push((y,b.id,Drawable::Building(i)));}
@@ -359,6 +362,7 @@ fn hud(game:&Game,ui:&UiState,f:&mut Frame) {
     let p=game.player.position.tile();f.text(760,24,&format!("{},{}",p.x,p.y),ACCENT,1);
     f.rect(0,HEIGHT as i32-42,WIDTH as i32,42,INK);f.wrapped(12,HEIGHT as i32-35,&ui.message,153,2,PAPER);
     if let Some(kind)=ui.build {f.text(350,24,&format!("BUILD {:?} | CLICK TO PLACE",kind),PAPER,1);}
+    if ui.build.is_none() {work_ui::progress(game,f);}
     if game.player.hp==0 {f.rect(280,210,400,60,INK);f.text(320,225,"INCAPACITATED",0xcf967c,2);f.text(310,253,"ENTER TO RESPAWN. BAG REMAINS HERE.",PAPER,1);}
 }
 fn menu(game:&Game,ui:&UiState,f:&mut Frame) {
@@ -393,7 +397,7 @@ fn map(game:&Game,f:&mut Frame) {
 }
 fn help(f:&mut Frame) {
     f.rect(130,67,700,408,INK);f.text(156,89,"FIELD GUIDE",ACCENT,2);
-    f.text(156,128,"WASD: WALK       SPACE: ATTACK    SHIFT: DODGE\nG: GATHER MENU   E: INTERACT      RIGHT CLICK: BOW\nI: INVENTORY     C: CRAFT         T: MARKET\nJ: CONTRACTS     M: MAP           H: THIS GUIDE\nO: COUNCIL       U: USE ITEMS     K: SOW SEEDS\nL: SURVEY        E: DIALOGUE      ENTER: ACT\nB: BUILD MODE    1-7: BUILD TYPE  CLICK: BUILD/INSPECT\nR: REST/WAKE     P: PAUSE         N: SINGLE TICK\nF5: SAVE         F9: LOAD         F6: WRITE REPLAY\nF12: BMP FRAME   +/-: TIME SPEED  ESC: CLOSE PANEL\n\nENTER: SELECT / RESPAWN   TAB: MARKET BUY/SELL\nBACKSPACE: CANCEL FIRST CRAFT OR ABANDON CONTRACT\n\nSIMULATION USES REAL STOCKS AND REAL WATER.\nLOCKED CONTRACTS REQUIRE THEIR PREDECESSOR.\nREWARDS ARE PAID BY THE ISSUING SETTLEMENT.\nTHE TOOL CLIENT IS AN EARLY ART PASS, NOT FINAL ART.",PAPER,1);
+    f.text(156,128,"WASD: WALK       SPACE: ATTACK    SHIFT: DODGE\nG: GATHER MENU   E: INTERACT      RIGHT CLICK: BOW\nI: INVENTORY     C: CRAFT         T: MARKET\nJ: CONTRACTS     M: MAP           H: THIS GUIDE\nO: COUNCIL       U: USE ITEMS     K: SOW SEEDS\nL: SURVEY        V: PROJECTS      ENTER: ACT\nB: BUILD MODE    1-7: BUILD TYPE  CLICK: BUILD/INSPECT\nR: REST/WAKE     P: PAUSE         N: SINGLE TICK\nF5: SAVE         F9: LOAD         F6: WRITE REPLAY\nF12: BMP FRAME   +/-: TIME SPEED  ESC: CLOSE PANEL\n\nENTER: SELECT / RESPAWN   TAB: MARKET BUY/SELL\nBACKSPACE: CANCEL FIRST CRAFT OR ABANDON CONTRACT\n\nSIMULATION USES REAL STOCKS AND REAL WATER.\nLOCKED CONTRACTS REQUIRE THEIR PREDECESSOR.\nREWARDS ARE PAID BY THE ISSUING SETTLEMENT.\nTHE TOOL CLIENT IS AN EARLY ART PASS, NOT FINAL ART.",PAPER,1);
 }
 
 // A small self-authored bitmap alphabet. No font assets or platform font dependency.

@@ -1,0 +1,288 @@
+{
+  "base_commit": "9a86f1fe12f48f50e92b17e6a0877fb2801988a6",
+  "excluded_self_and_manifest": true,
+  "changes": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "change": "modified",
+      "old_sha256": "9d38325fd297b3aafaaa67bb3d52e081ba5cf03e67f19e9828d4dbdfa8284eb6",
+      "new_sha256": "57bce63b815fa3dfacd2586ec4f404280268b66e12107140e387dea85029ebc3"
+    },
+    {
+      "path": "AGENTS.md",
+      "change": "modified",
+      "old_sha256": "4be0f98639051bc1a53c08aaad778eae612e40f3f010a1fe3e7734af531deabf",
+      "new_sha256": "7b2be83d79826a68ca544938f9c98baaec988ba56f983339dc09964b53bf929f"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "change": "modified",
+      "old_sha256": "0d02da9d93b090a64996b7cf647e4d6b0b5c4d84bdf3b055d18b16ba1bc92987",
+      "new_sha256": "f47c0d157e2651a923642d59b484db370cb9f24809462fb0ea7dbf455b847fcb"
+    },
+    {
+      "path": "Cargo.lock",
+      "change": "modified",
+      "old_sha256": "020ea12207486ffbafb3b3556e52d12e399f0d58a97b608276ab8cba14f4003b",
+      "new_sha256": "2cc004b3e6a0c6d642b097fb50e36672736a8c902edaa21340610123262de230"
+    },
+    {
+      "path": "Cargo.toml",
+      "change": "modified",
+      "old_sha256": "c7b20d0f49e72f4c7c920f9c53b17927d291f03fc9a29dba6004c5b44b443c11",
+      "new_sha256": "2e8acc60f6c605f94de605eb7467aeea6ae9167caf11ed3bd51cb51c0e25d0e0"
+    },
+    {
+      "path": "README.md",
+      "change": "modified",
+      "old_sha256": "efd8367e34b442003bb160d1ca7aaba6659d09b8822f453dc278ac446d7d171f",
+      "new_sha256": "69b8628e59c6fdca894b8ca9e17c80135e64e7111c15ffae7a3495ab218f43d0"
+    },
+    {
+      "path": "apps/world_client/Cargo.toml",
+      "change": "modified",
+      "old_sha256": "fa1dd98f840010866d33cf36221f4c687c69aeb21d878687dfc4722f12353782",
+      "new_sha256": "947aa6bca0264e56a68a991f32a42e2d38ea725a6481e4b21c63fedc4fc6e64a"
+    },
+    {
+      "path": "apps/world_client/src/main.rs",
+      "change": "modified",
+      "old_sha256": "a51165abec65f928be143cf7a81a952a8d877a34c28f741bd85670433830d71e",
+      "new_sha256": "19ab96eea4ecb65205f8a5a8f8ed12c66b2c148788dfa4c2932a1d48a6a951af"
+    },
+    {
+      "path": "assets/scenarios/community-garden.tsv",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "7565cd64c8f9d1eb76f3f4523f72484234ea9e0f4c8dcefd01f59e2dcb7d8bb5"
+    },
+    {
+      "path": "assets/scenarios/dry-fields.tsv",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "65615ff7ec201383cedd1cb34848a5cc93de4a2096651ed572f4f20718a682e6"
+    },
+    {
+      "path": "assets/scenarios/river-crossing.tsv",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "1d7546e0ce41491fba158c83cf31b636a6982a319d29be9a48d47dd6936ae49b"
+    },
+    {
+      "path": "crates/world_cli/src/main.rs",
+      "change": "modified",
+      "old_sha256": "34463c2e4b7f2923cfb8c990e3a4a9b6c9c21c09c109ca3141c235556c07b7c5",
+      "new_sha256": "e07dbc8159d0bf7644c36a1cba9ed95409eac45e0cebd8263c65087ac962c7a8"
+    },
+    {
+      "path": "crates/world_runtime/src/actions.rs",
+      "change": "modified",
+      "old_sha256": "2fc9e1a04bb0f737e46f591b6854b8b0e90e1978a7d8a1cecec422c85ddc9ffa",
+      "new_sha256": "72603c41e59ffaac302056bf90b73fcd00a04450e7f540f7906ed6b881baa2d5"
+    },
+    {
+      "path": "crates/world_runtime/src/economy.rs",
+      "change": "modified",
+      "old_sha256": "6ae59f869b9871e086c07bcea556d495be76e3130bf0eb2f7511fdc46e17d738",
+      "new_sha256": "ca3198e566f036848fd2b3c195d3daf314b51397147e91c213077ba0576631df"
+    },
+    {
+      "path": "crates/world_runtime/src/game.rs",
+      "change": "modified",
+      "old_sha256": "5c992748b57b39b391a1b8e87d0bf06846f8ed55cbde3a9f193a3551ac1f0e9a",
+      "new_sha256": "cf645f17a0bb6ede17bdec4bd402866319f47ae8b0d79fb10c68392da8ea7577"
+    },
+    {
+      "path": "crates/world_runtime/src/lib.rs",
+      "change": "modified",
+      "old_sha256": "da798f28405d59a42226e4382d0adab4b64187d5ef6f9b97998432771a887455",
+      "new_sha256": "3f73c10282a8d281d001587d1581ad3763186b16c30d562923dc7ac8b000473b"
+    },
+    {
+      "path": "crates/world_runtime/src/protocol.rs",
+      "change": "modified",
+      "old_sha256": "150271d46798288be35b7d557af05d5812b3f6fe2f945eb90ef4adf031a27882",
+      "new_sha256": "f0fddc3f23e29344138149a7d27ad6335c9a311d46623816be33884a989e5a40"
+    },
+    {
+      "path": "crates/world_runtime/src/resources.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "8aca3c132c09a6296a02b601fa2814bb915828875b1020fa8c1c6d45c074681d"
+    },
+    {
+      "path": "crates/world_runtime/src/scenarios.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "1c0153b6772eabd90dbc3de3560e281fb5d7a324206e1c6d441de52209f8cf5c"
+    },
+    {
+      "path": "crates/world_runtime/src/society.rs",
+      "change": "modified",
+      "old_sha256": "44cfeb21c9ce4eda1267e4890ab9ceb26e0e65c727d917cd2888d8d3a0b952cb",
+      "new_sha256": "43d6d1b3d8f8d93a323c70fdc57e622d5f3b5b56cfbe1e43c6c1ca6aeea00b81"
+    },
+    {
+      "path": "crates/world_runtime/src/types.rs",
+      "change": "modified",
+      "old_sha256": "5f4210b0bb271d400117be1a35c802b0a452dca89ab974cf7672a7b1ee89937e",
+      "new_sha256": "ae13976c93d0c532cc7b8c16da10abe1dd1d18f43dc8bbdc57575d8c2f9b1cb7"
+    },
+    {
+      "path": "crates/world_runtime/src/waterworks.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "b8f8733b5ad0dd4fe196f6f3f9a584c95570c9bb3e2b74698445594b7a407150"
+    },
+    {
+      "path": "crates/world_runtime/src/work.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "f61bfd8a4b7011e3cb1b824f1a0925db23e4b682c8cd16bce10b564220b126c2"
+    },
+    {
+      "path": "crates/world_runtime/src/work_protocol.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "f73995696596bf78b759794ebe7e38be6d7abcde377ff9b7ae23b6bca0309d65"
+    },
+    {
+      "path": "crates/world_runtime/src/work_runtime.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "102304533a90205435f19cfb1783cab8cad71f54a28d1826f15a07bb2fbf6565"
+    },
+    {
+      "path": "crates/world_runtime/tests/work_acceptance.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "6e11b3048a3bc29b6506fabce285a6ac2af447977eaf7e89d14b8252e63bd0d0"
+    },
+    {
+      "path": "crates/world_view/src/lib.rs",
+      "change": "modified",
+      "old_sha256": "6884504ce1e3e46f666cc5acefb0efeefa357bc470df6f8cd0fb6b61d0f3a9ed",
+      "new_sha256": "0b5abdc2a94636e49f0a3b6388ce55563d1521d20a2e18df719039c07054637f"
+    },
+    {
+      "path": "crates/world_view/src/work_ui.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "78f857ba84d4b60bc0834087ead9860763f6aa4809ecfea6b34a6e86770a02a0"
+    },
+    {
+      "path": "crates/world_view/tests/work_ui.rs",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "9de229ac74ab27900e193480d15e2247c4f9420b6e93d0cb6ceafaa03d202c17"
+    },
+    {
+      "path": "docs/ARCHITECTURE.md",
+      "change": "modified",
+      "old_sha256": "b232afdfe30645825cbf144e9a9964dc506e1277db3f7663a76ada80c5c83695",
+      "new_sha256": "ac34e25de18bbef3065bc1f4acc01f84465ae38b662f834de512411d0cfff0e4"
+    },
+    {
+      "path": "docs/CONTENT_RUNTIME.md",
+      "change": "modified",
+      "old_sha256": "9a395c3ec73234679fd79211cc308267694307d2d5506d85aaa2ea963ad2d08c",
+      "new_sha256": "696adb7ad8ff4656a6172d01c961afc79cb75396999b71571b4f0604f1340164"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.zh-CN.md",
+      "change": "modified",
+      "old_sha256": "0bb9af0929e23de15c2d1d90ddd51c69238a01df42393dee3eaeb159bf8bca51",
+      "new_sha256": "4049c8410775a6294048c88b9a175e1a120bc560574c6cac5f77d5f6f6af9dd7"
+    },
+    {
+      "path": "docs/PROTOCOL.md",
+      "change": "modified",
+      "old_sha256": "56b355aabbde93bdcea01808894c6f12bdaa560c3d653aff6adc973c6c2204e1",
+      "new_sha256": "39a0449cd8af00a4c01c83b0f4c2d599aa869c5dfc71ada9f0f59ef0ec0632ed"
+    },
+    {
+      "path": "docs/PROVENANCE.md",
+      "change": "modified",
+      "old_sha256": "c8d0b4877e69073a8fcbf209596c5e70323605eb945cebb8a3f3b2af7897efc3",
+      "new_sha256": "2a9e24325ff5571077fbf8d98eb3ac90427c2cdae5140d586b7defc2638037d9"
+    },
+    {
+      "path": "docs/REUSABLE_WORK.zh-CN.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "97540b8335e9eabad4e7255eb40cb18f58dfa6e6d193f1c41b65cd2f3deefb8d"
+    },
+    {
+      "path": "docs/SAVE_FORMAT.md",
+      "change": "modified",
+      "old_sha256": "360733f609e4722dc2b5e316f149d7315e099f958f56dd83e3ac6bb4cdf8c61c",
+      "new_sha256": "88e63b88f5d015df7ceae159dcd310ea753aac906db9a7fad75b1c659c5b855d"
+    },
+    {
+      "path": "docs/SOURCE_STATUS.zh-CN.md",
+      "change": "modified",
+      "old_sha256": "8ef926230f07b9ca89af08b2e09f60b96593dda1091befa2095f6a55fa58e9ea",
+      "new_sha256": "62c368af2608a65c32512ded1a0e17bfb8c06c0cb5a92f865094c4b9dba1b02d"
+    },
+    {
+      "path": "docs/VALIDATION.md",
+      "change": "modified",
+      "old_sha256": "47691e1f8647e2fef181391a84db7abb91884f6d92bd6c7b89088bbdfee6e0f7",
+      "new_sha256": "99b1018393c78a114b76b40d55173b132e6277130be3d267ed229f75533b93a2"
+    },
+    {
+      "path": "docs/archive/v0.4/IMPLEMENTATION_PLAN.zh-CN.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "0bb9af0929e23de15c2d1d90ddd51c69238a01df42393dee3eaeb159bf8bca51"
+    },
+    {
+      "path": "docs/archive/v0.4/README.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "efd8367e34b442003bb160d1ca7aaba6659d09b8822f453dc278ac446d7d171f"
+    },
+    {
+      "path": "docs/archive/v0.4/SAVE_FORMAT.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "360733f609e4722dc2b5e316f149d7315e099f958f56dd83e3ac6bb4cdf8c61c"
+    },
+    {
+      "path": "docs/archive/v0.4/SOURCE_STATUS.zh-CN.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "8ef926230f07b9ca89af08b2e09f60b96593dda1091befa2095f6a55fa58e9ea"
+    },
+    {
+      "path": "docs/archive/v0.4/VALIDATION.md",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "47691e1f8647e2fef181391a84db7abb91884f6d92bd6c7b89088bbdfee6e0f7"
+    },
+    {
+      "path": "examples/bridge-work.lpw",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "6b7e21ad43c172c564769fc0a42e11ee8202095ed293bcf5fa820a3306c4b3f2"
+    },
+    {
+      "path": "examples/irrigation-work.lpw",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "541d46960981f333c96868d1dfd5a2b95177d8be8c2c06b36a1d69b61583a11f"
+    },
+    {
+      "path": "examples/work-refund.lpw",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "77adb326c9b2b7f308a8f7197e3d2c767f4221c5b30e054d6d44328632239801"
+    },
+    {
+      "path": "verification/source_checks_v0_5.json",
+      "change": "added",
+      "old_sha256": null,
+      "new_sha256": "c9fd4702c96b69605559d7f049a32939c8de6cf628145210839abb518f255c97"
+    }
+  ]
+}

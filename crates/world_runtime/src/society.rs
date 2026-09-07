@@ -77,6 +77,9 @@ impl Society {
         Ok(text)
     }
     pub fn minute(&mut self,atlas:&Atlas,stream:&Streaming,economy:&mut Economy,catalog:&Catalog,weather:&Weather,minute:u64,player:Position,wanted:u16) {
+        self.minute_with_work(atlas,stream,economy,catalog,weather,minute,player,wanted,&BTreeMap::new());
+    }
+    pub fn minute_with_work(&mut self,atlas:&Atlas,stream:&Streaming,economy:&mut Economy,catalog:&Catalog,weather:&Weather,minute:u64,player:Position,wanted:u16,assignments:&BTreeMap<EntityId,Pos>) {
         let hour=minute%1440/60;
         for p in &mut self.people {
             if p.hp==0 {continue;}
@@ -91,11 +94,12 @@ impl Society {
             if fire {choices.push((1100,Intent::Flee));}
             if wanted>0&&p.occupation=="guard"&&p.position.near(player,60) {choices.push((1200,Intent::Guard));}
             let intent=choices.into_iter().enumerate().max_by_key(|(i,(score,_))|(*score,std::cmp::Reverse(*i))).map(|(_,(_,intent))|intent).unwrap_or(Intent::Work);
+            let previous_destination=p.destination;
             p.destination=match intent {
-                Intent::Sleep|Intent::Shelter|Intent::Learn=>p.home,Intent::Work=>p.workplace,Intent::Guard=>player.tile(),
+                Intent::Sleep|Intent::Shelter|Intent::Learn=>p.home,Intent::Work=>assignments.get(&p.id).copied().unwrap_or(p.workplace),Intent::Guard=>player.tile(),
                 Intent::Flee=>p.home.offset(0,12),_=>economy.settlements[p.settlement].center,
             };
-            if p.intent!=intent {p.path.clear();}p.intent=intent;
+            if p.intent!=intent||previous_destination!=p.destination {p.path.clear();}p.intent=intent;
             if intent==Intent::Eat&&p.position.tile().distance2(economy.settlements[p.settlement].center)<24*24 {
                 let food=catalog.items.iter().enumerate().filter(|(_,i)|i.nutrition>0&&i.group=="food")
                     .filter(|(i,_)|p.inventory.count(*i as u16)>0||economy.settlements[p.settlement].inventory.count(*i as u16)>0)
@@ -109,7 +113,7 @@ impl Society {
             }
             if p.hunger>=1000&&minute%60==0 {p.hp=p.hp.saturating_sub(1);}
             if p.hp>0&&p.hunger<400&&minute%120==0 {p.hp=(p.hp+1).min(100);}
-            if minute%60==0&&intent==Intent::Work&&p.position.tile().distance2(p.workplace)<=16 {
+            if minute%60==0&&intent==Intent::Work&&p.position.tile().distance2(p.workplace)<=16&&!assignments.contains_key(&p.id) {
                 let town=&mut economy.settlements[p.settlement];let wage=town.treasury.min(2);town.treasury-=wage;p.coins+=wage;
             }
             if minute%1440==0 {
@@ -126,7 +130,7 @@ impl Society {
         }
         if minute%30==0 {self.social_contact(minute);}
         for (i,town) in economy.settlements.iter_mut().enumerate() {
-            town.workers_active=self.people.iter().filter(|p|p.settlement==i&&p.hp>0&&p.intent==Intent::Work&&p.position.tile().distance2(p.workplace)<=16).count() as u16;
+            town.workers_active=self.people.iter().filter(|p|p.settlement==i&&p.hp>0&&p.intent==Intent::Work&&p.position.tile().distance2(p.workplace)<=16&&!assignments.contains_key(&p.id)).count() as u16;
         }
         if minute%1440==0 {
             for (i,town) in economy.settlements.iter_mut().enumerate() {

@@ -1,0 +1,12 @@
+schema	1
+key	river-crossing
+title	After the Crossing Fell
+briefing	A damaged crossing interrupts the valley road. Inspect the project cost, complete the labor or hire a local adult, then watch real cargo resume its journey. Repairing a road does not directly change prices.
+supplier	0
+roads	1000
+road	0	0
+focus	road	0
+objective	repair
+supplies	plank	4
+supplies	rope	1
+stock_move	1	0	bread	20

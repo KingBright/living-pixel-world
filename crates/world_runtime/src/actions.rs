@@ -6,6 +6,9 @@ pub enum BuildKind {Campfire,Gate,Bridge,Wall,Farm,Well,Chest}
 crate::binary_enum!(BuildKind {Campfire=0,Gate=1,Bridge=2,Wall=3,Farm=4,Well=5,Chest=6});
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Action {
+    StartWork {spec:crate::work::WorkSpec}, PauseWork {id:u64}, ResumeWork {id:u64},
+    CancelWork {id:u64}, RefundWork {id:u64}, HireWork {id:u64,npc:u64}, ReleaseWork {id:u64},
+    ToggleIrrigation {id:u64},
     Move {dx:i8,dy:i8}, Gather {at:Pos,item:Option<ItemId>,quantity:u32},
     Craft {recipe:u16,batches:u32},CancelCraft {slot:u16}, Buy {town:u16,item:ItemId,quantity:u32},Sell {town:u16,item:ItemId,quantity:u32},
     Eat {item:ItemId},Equip {item:ItemId},Attack,Dodge,Fire {target:Pos},
@@ -23,6 +26,10 @@ impl Binary for Action {
     fn encode(&self,out:&mut Vec<u8>) {
         macro_rules! fields {($tag:expr,$($v:expr),*)=>{{$tag.encode(out);$($v.encode(out);)*}};}
         match self {
+            Self::StartWork{spec}=>fields!(41u8,spec),Self::PauseWork{id}=>fields!(42u8,id),
+            Self::ResumeWork{id}=>fields!(43u8,id),Self::CancelWork{id}=>fields!(44u8,id),
+            Self::RefundWork{id}=>fields!(45u8,id),Self::HireWork{id,npc}=>fields!(46u8,id,npc),
+            Self::ReleaseWork{id}=>fields!(47u8,id),Self::ToggleIrrigation{id}=>fields!(48u8,id),
             Self::Move{dx,dy}=>fields!(0u8,dx,dy),Self::Gather{at,item,quantity}=>fields!(1u8,at,item,quantity),
             Self::Craft{recipe,batches}=>fields!(2u8,recipe,batches),Self::CancelCraft{slot}=>fields!(3u8,slot),
             Self::Buy{town,item,quantity}=>fields!(4u8,town,item,quantity),Self::Sell{town,item,quantity}=>fields!(5u8,town,item,quantity),
@@ -44,6 +51,9 @@ impl Binary for Action {
     }
     fn decode(r:&mut Reader<'_>)->Result<Self> {
         Ok(match u8::decode(r)? {
+            41=>Self::StartWork{spec:crate::work::WorkSpec::decode(r)?},42=>Self::PauseWork{id:u64::decode(r)?},
+            43=>Self::ResumeWork{id:u64::decode(r)?},44=>Self::CancelWork{id:u64::decode(r)?},45=>Self::RefundWork{id:u64::decode(r)?},
+            46=>Self::HireWork{id:u64::decode(r)?,npc:u64::decode(r)?},47=>Self::ReleaseWork{id:u64::decode(r)?},48=>Self::ToggleIrrigation{id:u64::decode(r)?},
             0=>Self::Move{dx:i8::decode(r)?,dy:i8::decode(r)?},1=>Self::Gather{at:Pos::decode(r)?,item:Option::decode(r)?,quantity:u32::decode(r)?},
             2=>Self::Craft{recipe:u16::decode(r)?,batches:u32::decode(r)?},3=>Self::CancelCraft{slot:u16::decode(r)?},
             4=>Self::Buy{town:u16::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},5=>Self::Sell{town:u16::decode(r)?,item:u16::decode(r)?,quantity:u32::decode(r)?},

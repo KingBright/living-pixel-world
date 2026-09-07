@@ -1,3 +1,11 @@
+# 0.5.0 source candidate
+
+Added reusable, escrow-backed work orders; read-only cost/failure previews; manual and paid existing-NPC labor; pause/resume/cancel/refund; persistent work and real-delivery receipts; completion adapters for existing structures and roads; bounded same-region irrigation; data-only scenario creation; V project UI and structured CLI queries. Existing build and road-repair Actions now start work. Existing crafting shares atomic resource reservations.
+
+Work, waterworks and scenario state enter snapshot/hash/replay under runtime version 5. Version-4 saves require a migration that is not implemented. The native fresh-world command refuses existing slots.
+
+Added regression declarations and three CLI scenario inputs. No Rust compilation, Rust tests, native launch, platform comparison or long-run result is asserted. See current source status and verification ledger. This is a local source iteration, not a remote GitHub upload.
+
 # 0.4.0 source candidate
 
 Added integrated typed finite geology and shared NPC/player extraction; household demographics and inheritance; citizenship, fixed election slates and player policies; stateful dialogue and gifts; planting, watering, compost, treatment, repairs and fuelled lights; bounded asynchronous snapshot writing, writer locks and old-version protection. Added 13 action tags, native menus, CLI queries and replay coverage.

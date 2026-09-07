@@ -1,0 +1,13 @@
+# Run with --scenario dry-fields --size 1024 --radius 0.
+preview objective
+inventory
+work objective
+ticks 30
+work cancel latest
+project latest
+work refund latest
+inventory
+verify
+assert water
+assert coins
+record out/work-refund.lpwr

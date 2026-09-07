@@ -24,9 +24,9 @@ impl Recording {
     fn new(game:&Game)->Result<Self> {Ok(Self{base:storage::snapshot_bytes(game)?,sequence:game.next_sequence})}
     fn write(&self,game:&Game,path:&Path)->Result<()> {ReplayTape::capture(self.base.clone(),self.sequence,game)?.write(path)}
 }
-struct Config {settings:Settings,save:PathBuf,load:Option<PathBuf>,fresh:bool,scale:Scale}
+struct Config {settings:Settings,save:PathBuf,load:Option<PathBuf>,fresh:bool,scale:Scale,scenario:Option<String>}
 fn config()->Result<Config> {
-    let mut c=Config{settings:Settings::default(),save:PathBuf::from("saves/valley"),load:None,fresh:false,scale:Scale::X1};
+    let mut c=Config{settings:Settings::default(),save:PathBuf::from("saves/valley"),load:None,fresh:false,scale:Scale::X1,scenario:None};
     let mut args=env::args().skip(1);
     while let Some(arg)=args.next() {
         match arg.as_str() {
@@ -34,13 +34,17 @@ fn config()->Result<Config> {
             "--seed"=>c.settings.seed=args.next().ok_or_else(||Error::invalid("missing seed"))?.parse().map_err(|_|Error::invalid("invalid seed"))?,
             "--size"=>c.settings.size_m=args.next().ok_or_else(||Error::invalid("missing size"))?.parse().map_err(|_|Error::invalid("invalid size"))?,
             "--radius"=>c.settings.active_radius=args.next().ok_or_else(||Error::invalid("missing radius"))?.parse().map_err(|_|Error::invalid("invalid radius"))?,
+            "--scenario"=>c.scenario=Some(args.next().ok_or_else(||Error::invalid("missing scenario name or TSV path"))?),
             "--save"=>c.save=PathBuf::from(args.next().ok_or_else(||Error::invalid("missing save path"))?),
             "--load"=>c.load=Some(PathBuf::from(args.next().ok_or_else(||Error::invalid("missing load path"))?)),
-            "--help"=>{println!("world_client [--new --seed 42 --size 8000 --radius 1 --sandbox] [--save saves/valley] [--load SAVE_BASE] [--scale2]\nExisting default save slots are loaded unless --new is explicit. H opens controls.");std::process::exit(0);}
+            "--help"=>{println!("world_client [--new --seed 42 --size 8000 --radius 1 --sandbox] [--save saves/valley] [--load SAVE_BASE] [--scale2] [--scenario river-crossing|dry-fields|FILE.tsv]\nExisting save slots are loaded automatically. --new requires an unused save path. V opens projects; H opens controls.");std::process::exit(0);}
             _=>return Err(Error::invalid(format!("unknown option {arg}"))),
         }
     }
-    if c.fresh&&c.load.is_some(){return Err(Error::invalid("--new and --load are mutually exclusive"));}Ok(c)
+    if c.fresh&&c.load.is_some(){return Err(Error::invalid("--new and --load are mutually exclusive"));}
+    if c.scenario.is_some()&&c.load.is_some(){return Err(Error::invalid("--scenario only configures a new world"));}
+    if c.fresh&&slot_exists(&c.save) {return Err(Error::invalid("--new requires an unused save path; existing worlds are not overwritten"));}
+    Ok(c)
 }
 fn slot_exists(base:&Path)->bool {let mut p=base.as_os_str().to_os_string();p.push(".slot0");let mut q=base.as_os_str().to_os_string();q.push(".slot1");PathBuf::from(p).exists()||PathBuf::from(q).exists()}
 fn apply(game:&mut Game,ui:&mut UiState,action:Action) {
@@ -54,12 +58,13 @@ fn inspect(game:&Game,ui:&mut UiState,at:Pos) {
 }
 fn interact(game:&mut Game,ui:&mut UiState) {
     let at=game.player.position.tile();
+    if game.work.orders.values().any(|j|!j.status.terminal()&&j.at.distance2(at)<=144) {panel(ui,Panel::Work);return;}
     if let Some((&id,_))=game.loot.iter().find(|(_,l)|l.at.distance2(at)<=4) {apply(game,ui,Action::Loot{id});return;}
     if let Some((&id,_))=game.structures.iter().find(|(_,s)|s.kind==BuildKind::Gate&&s.at.distance2(at)<=16) {apply(game,ui,Action::ToggleGate{id});return;}
     if let Some((&id,_))=game.structures.iter().find(|(_,s)|s.kind==BuildKind::Chest&&s.at.distance2(at)<=9) {
         ui.chest=Some(id);ui.selling=false;panel(ui,Panel::Storage);return;
     }
-    if let Some((road,_))=game.economy.roads.iter().enumerate().find(|(_,r)|r.condition<1000&&r.bridge_cell.is_some_and(|i|game.atlas.centre(i).distance2(at)<=144)) {apply(game,ui,Action::RepairRoad{road:road as u16});return;}
+    if game.economy.roads.iter().any(|r|r.condition<1000&&r.bridge_cell.is_some_and(|i|game.atlas.centre(i).distance2(at)<=144)) {panel(ui,Panel::Work);return;}
     if game.atlas.index(at).is_some_and(|i|game.atlas.cells[i].pollutant_g>0) {apply(game,ui,Action::CleanWater{at});return;}
     if let Some(person)=game.society.people.iter().filter(|p|p.hp>0&&p.position.tile().distance2(at)<=16).min_by_key(|p|p.position.tile().distance2(at)) {
         let id=person.id;ui.speaker=Some(id);panel(ui,Panel::Dialogue);
@@ -71,6 +76,7 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
     match key {
         Key::I=>panel(ui,Panel::Inventory),Key::C=>panel(ui,Panel::Crafting),Key::T=>panel(ui,Panel::Market),
         Key::J=>panel(ui,Panel::Journal),Key::M=>panel(ui,Panel::Map),Key::H=>panel(ui,Panel::Help),
+        Key::V=>panel(ui,Panel::Work),
         Key::O=>panel(ui,Panel::Council),Key::U=>panel(ui,Panel::Use),Key::K=>panel(ui,Panel::Gardening),
         Key::L=>{let at=game.player.position.tile();apply(game,ui,Action::Survey{at});},
         Key::Escape=>{ui.panel=Panel::None;ui.build=None;},
@@ -111,11 +117,13 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
 }
 fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
     let cfg=config()?;
-    let mut game=if let Some(path)=&cfg.load {storage::load(path)?}else if !cfg.fresh&&slot_exists(&cfg.save){storage::load(&cfg.save)?}else{Game::new(cfg.settings)?};
+    let mut game=if let Some(path)=&cfg.load {storage::load(path)?}else if !cfg.fresh&&slot_exists(&cfg.save){if cfg.scenario.is_some(){return Err(Box::new(Error::invalid("existing save found: load without --scenario or choose an unused path")));}storage::load(&cfg.save)?}else{
+        if let Some(scenario)=&cfg.scenario {Game::new_scenario(cfg.settings,scenario)?}else{Game::new(cfg.settings)?}
+    };
     let mut recording=Recording::new(&game)?;
     let mut saver=storage::AsyncSaver::new()?;
     let mut ui=UiState::default();let mut frame=Frame::new();
-    let mut window=Window::new("Living Pixel World | Source candidate 0.4",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
+    let mut window=Window::new("Living Pixel World | Source candidate 0.5",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
     window.set_target_fps(60);
     let mut previous=Instant::now();let mut accumulator=Duration::ZERO;let step=Duration::from_nanos(1_000_000_000/60);
     let mut left_was_down=false;let mut right_was_down=false;let mut autosave_tick=game.tick;

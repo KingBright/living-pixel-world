@@ -5,7 +5,7 @@ use world_runtime::{Game,Settings,Error,Result};
 use world_runtime::{content::Catalog,protocol::{self,Request},storage::{self,ReplayTape,ReplayBudget}};
 use world_view::{Frame,UiState};
 
-const USAGE:&str="Living Pixel World 0.4 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR\nAll query/mutation replies are one JSON object per line. No shell execution.\nUse the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
+const USAGE:&str="Living Pixel World 0.5 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR --scenario NAME_OR_TSV\nAll query/mutation replies are one JSON object per line. No shell execution.\nUse the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
 
 #[derive(Default)]
 struct Arguments {positional:Vec<String>,values:BTreeMap<String,String>,flags:BTreeSet<String>}
@@ -15,7 +15,7 @@ impl Arguments {
         while let Some(arg)=args.next() {
             if ["--sandbox","--help"].contains(&arg.as_str()) {result.flags.insert(arg);}
             else if arg.starts_with("--") {
-                if !["--seed","--size","--radius","--save","--load","--catalog","--days","--ticks","--work"].contains(&arg.as_str()) {return Err(Error::invalid(format!("unknown option {arg}")));}
+                if !["--seed","--size","--radius","--save","--load","--catalog","--days","--ticks","--work","--scenario"].contains(&arg.as_str()) {return Err(Error::invalid(format!("unknown option {arg}")));}
                 let value=args.next().ok_or_else(||Error::invalid(format!("missing value after {arg}")))?;
                 if result.values.insert(arg.clone(),value).is_some() {return Err(Error::invalid(format!("duplicate option {arg}")));}
             }else{result.positional.push(arg);}
@@ -26,10 +26,10 @@ impl Arguments {
         self.values.get(key).map(|s|s.parse().map_err(|_|Error::invalid(format!("invalid value for {key}")))).unwrap_or(Ok(default))
     }
     fn world(&self)->Result<Game> {
-        if let Some(path)=self.values.get("--load") {return storage::load(Path::new(path));}
+        if let Some(path)=self.values.get("--load") {if self.values.contains_key("--scenario") {return Err(Error::invalid("--scenario configures a new world; it cannot reset a loaded save"));}return storage::load(Path::new(path));}
         let settings=Settings{seed:self.value("--seed",42)?,size_m:self.value("--size",8000)?,active_radius:self.value("--radius",1)?,sandbox:self.flags.contains("--sandbox")};
         let catalog=match self.values.get("--catalog") {Some(p)=>Catalog::from_directory(Path::new(p))?,None=>Catalog::builtin()?};
-        Game::with_catalog(settings,catalog)
+        if let Some(scenario)=self.values.get("--scenario") {world_runtime::scenarios::ScenarioDefinition::select(scenario)?.instantiate(settings,catalog)}else{Game::with_catalog(settings,catalog)}
     }
 }
 struct Session {game:Game,base:Vec<u8>,start_sequence:u64}
@@ -60,7 +60,7 @@ impl Session {
             Request::Replay(path)=>{ReplayTape::capture(self.base.clone(),self.start_sequence,&self.game)?.write(Path::new(&path))?;Ok("Wrote bounded recording with its starting snapshot.".into())}
             Request::Verify=>{self.game.validate()?;Ok("Structural, water and currency invariants hold for this state.".into())}
             Request::Assert(condition)=>{
-                let holds=match condition.as_str() {"water"=>self.game.water.residual(self.game.atlas.total_water())==0,"coins"=>self.game.coin_total()==self.game.initial_coins,"alive"=>self.game.player.hp>0,_=>return Err(Error::invalid("unknown assertion"))};
+                let holds=match condition.as_str() {"water"=>self.game.water.residual(self.game.atlas.total_water())==0,"coins"=>self.game.coin_total()==self.game.initial_coins,"alive"=>self.game.player.hp>0,"work"=>!self.game.work.orders.is_empty()&&self.game.work.orders.values().all(|j|j.status==world_runtime::work::WorkStatus::Completed),"irrigation"=>self.game.waterworks.channels.values().any(|c|c.transferred_l>0),_=>return Err(Error::invalid("unknown assertion"))};
                 if !holds {return Err(Error::invalid(format!("assertion failed: {condition}")));}Ok(format!("Assertion holds: {condition}"))
             }
         }
@@ -68,6 +68,10 @@ impl Session {
     fn line(&mut self,line:&str)->Result<()> {
         let Some(request)=protocol::parse(&self.game,line)? else {return Ok(());};
         if let Request::Query(args)=&request {if args.first().is_some_and(|x|x=="status") {println!("{{\"ok\":true,\"state\":{}}}",protocol::status(&self.game));return Ok(());}}
+        if let Request::Query(args)=&request {if args.first().is_some_and(|x|world_runtime::work_protocol::structured(x)) {
+            let data=protocol::query(&self.game,args)?;
+            println!("{{\"ok\":true,\"tick\":{},\"data\":{}}}",self.game.tick,data);return Ok(());
+        }}
         let response=self.execute(request)?;
         println!("{{\"ok\":true,\"tick\":{},\"message\":{}}}",self.game.tick,protocol::quote(&response));Ok(())
     }

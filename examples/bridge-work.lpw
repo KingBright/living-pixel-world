@@ -1,0 +1,24 @@
+# Run with --scenario river-crossing --size 1024 --radius 0.
+# This is an executable acceptance script, not an already-recorded success.
+scenario
+preview objective
+market 1
+work objective
+wait 2
+work pause latest
+save out/bridge-midway-v5
+wait 1
+work resume latest
+wait 8
+projects
+assert work
+logistics
+wait 65
+logistics
+market 1
+verify
+assert water
+assert coins
+save out/bridge-v5
+record out/bridge-work.lpwr
+render out/bridge-work.bmp

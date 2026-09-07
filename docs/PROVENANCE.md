@@ -1,3 +1,15 @@
+# v0.5 provenance update
+
+Developed in this chat from the mounted complete v0.4 bundle, commit `9a86f1fe12f48f50e92b17e6a0877fb2801988a6` and tree `fe9c35d9d326d62ba1f0c4e0117df222f0f6917f`, with the v0.4 source ZIP retained for comparison. This work does not use the incomplete remote PR as its source baseline.
+
+The original DESIGN, REQUIREMENTS and catalog files remain byte-identical. Historical v0.4 README, source status, validation, save format and plan are archived. New source, tests, scene TSV, documentation and CI inputs are authored locally. Current evidence is in `verification/source_checks_v0_5.json` and `docs/VALIDATION.md`.
+
+No Rust compiler is available in the authoring environment. Toolchain retrieval did not succeed, so no native or Rust test result is claimed. File/structure checks and eventual ZIP/bundle restoration checks are separate from runtime verification. No actual game screenshots were produced. No font files or executable authoring scripts in another language were added.
+
+This turn did not write to GitHub, change repository visibility, merge PRs or alter Library files. Local commit/bundle delivery does not resolve the previous remote partial-import status.
+
+---
+
 # v0.4 provenance update
 
 This version was developed from the mounted full v0.3 conversation source archive and local Git baseline `fc901ec46723188501778e2c0264d8bac947b2ee`, not from the partial remote import. Original DESIGN and REQUIREMENTS files are retained byte-for-byte. The v0.3 README/status/validation records are archived as historical documents. No other GitHub branch was modified and no v0.4 source was pushed in this turn.
