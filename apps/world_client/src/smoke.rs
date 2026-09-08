@@ -55,11 +55,26 @@ pub(super) fn run(cfg:&Config,dir:&Path)->std::result::Result<(),Box<dyn std::er
     present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("06-time.bmp"))?;
     key(&mut game,&mut ui,Key::J,&save,&mut recording,&mut saver)?;
     present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("07-goals.bmp"))?;
+    let before_workshop=game.checksum();
+    let workshop=game.economy.buildings.iter().find(|b|b.kind=="workshop").ok_or_else(||Error::invalid("missing workshop for native panel smoke"))?.id;
+    world_view::experience_ui::select_target(&game,&mut ui,world_runtime::targets::TargetRef::Building(workshop));
+    key(&mut game,&mut ui,Key::Z,&save,&mut recording,&mut saver)?;
+    ensure(ui.panel==Panel::Atelier,"Z did not open the selected workshop")?;
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("08-workshop.bmp"))?;
+    ensure(game.checksum()==before_workshop,"opening workshop panel changed the world")?;
+    let at=game.player.position.tile();let coins=game.player.coins;let bag=game.player.inventory.clone();
+    world_view::experience_ui::select_target(&game,&mut ui,world_runtime::targets::TargetRef::Tile(at));
+    key(&mut game,&mut ui,Key::F2,&save,&mut recording,&mut saver)?;
+    ensure(game.autonomy.approach.is_some(),"F2 did not dispatch an explicit approach")?;
+    game.advance(3)?;
+    ensure(game.autonomy.outcome.as_ref().is_some_and(|o|o.status==world_runtime::autonomy::ApproachStatus::Arrived),"approach did not arrive")?;
+    ensure(game.player.coins==coins&&game.player.inventory==bag,"inspection spent money or material")?;
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("09-approach.bmp"))?;
     game.validate()?;
     // F9 starts a new segment. Advance and capture it explicitly to check normal replay integration.
     game.advance(3)?;let tape=ReplayTape::capture(recording.base.clone(),recording.sequence,&game)?;
     let replay=tape.play(storage::ReplayBudget::default())?;ensure(replay.checksum()==game.checksum(),"native replay diverged")?;
     tape.write(&dir.join("smoke.lpwr"))?;
-    fs::write(dir.join("report.json"),format!("{{\"passed\":true,\"native_window\":true,\"synthetic_host_input\":true,\"physical_keyboard_tested\":false,\"visual_quality_approved\":false,\"chinese_font_loaded\":{},\"target_selection\":true,\"guide_panel\":true,\"menu_pause\":true,\"time_panel\":true,\"movement\":true,\"menu_submit\":true,\"pause_and_step\":true,\"save_load\":true,\"replay\":true,\"checksum\":\"{:016x}\"}}",ui.chinese,game.checksum()))?;
+    fs::write(dir.join("report.json"),format!("{{\"passed\":true,\"native_window\":true,\"synthetic_host_input\":true,\"physical_keyboard_tested\":false,\"visual_quality_approved\":false,\"chinese_font_loaded\":{},\"workshop_panel\":true,\"approach_action\":true,\"production_lifecycle_native_tested\":false,\"target_selection\":true,\"guide_panel\":true,\"menu_pause\":true,\"time_panel\":true,\"movement\":true,\"menu_submit\":true,\"pause_and_step\":true,\"save_load\":true,\"replay\":true,\"checksum\":\"{:016x}\"}}",ui.chinese,game.checksum()))?;
     println!("Native smoke completed: {}",dir.display());Ok(())
 }

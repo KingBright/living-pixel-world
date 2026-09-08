@@ -5,11 +5,12 @@ use crate::{activity::ActorRef, BuildKind, Game, Pos};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum TargetRef {
     Person(u64), Work(u64), Structure(u64), Market(u64), Building(u64),
-    Road(u64), Irrigation(u64), Loot(u64), Tile(Pos),
+    Road(u64), Irrigation(u64), Loot(u64), Production(u64), Tile(Pos),
 }
 impl TargetRef {
     pub fn key(self) -> String {
         match self {
+            Self::Production(id) => format!("production:{id}"),
             Self::Person(id) => format!("person:{id}"), Self::Work(id) => format!("work:{id}"),
             Self::Structure(id) => format!("structure:{id}"), Self::Market(id) => format!("market:{id}"),
             Self::Building(id) => format!("building:{id}"), Self::Road(id) => format!("road:{id}"),
@@ -23,6 +24,7 @@ impl TargetRef {
         let [kind, id] = parts.as_slice() else { return None; };
         let id = id.parse().ok()?;
         Some(match *kind {
+            "production" => Self::Production(id),
             "person" => Self::Person(id), "work" => Self::Work(id), "structure" => Self::Structure(id),
             "market" => Self::Market(id), "building" => Self::Building(id), "road" => Self::Road(id),
             "irrigation" => Self::Irrigation(id), "loot" => Self::Loot(id), _ => return None,
@@ -31,7 +33,7 @@ impl TargetRef {
 }
 /// Capability groups guide menu navigation. Actual actions still revalidate in Game::command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TargetUse { Talk(u64), Trade(u16), Craft, Gather, Garden, UseItem, Work, Store(u64), Loot(u64), Gate(u64), Irrigation(u64), Survey }
+pub enum TargetUse { Talk(u64), Trade(u16), Craft, Gather, Garden, UseItem, Work, Store(u64), Loot(u64), Gate(u64), Irrigation(u64), Workshop(u64), Production(u64), Survey }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetDetails {
     pub target: TargetRef, pub at: Pos, pub title: String, pub summary: String,
@@ -44,6 +46,10 @@ impl TargetDetails {
 impl Game {
     pub fn target_details(&self, target: TargetRef) -> Option<TargetDetails> {
         let (at, title, summary, radius, uses) = match target {
+            TargetRef::Production(id) => {
+                let j=self.ateliers.orders.get(&id)?;
+                (j.cargo_at,format!("Production #{id}"),format!("{} | batches {}/{} | {}",j.stage.key(),j.completed_batches,j.batches,j.blocked),3,vec![TargetUse::Production(id)])
+            }
             TargetRef::Person(id) => {
                 let p = self.society.person(id)?;
                 let state = self.actor_activity(ActorRef::Person(id))?;
@@ -64,7 +70,7 @@ impl Game {
             }
             TargetRef::Building(id) => {
                 let b = self.economy.buildings.iter().find(|b| b.id == id)?;
-                let uses = if b.station.is_empty() { Vec::new() } else { vec![TargetUse::Craft] };
+                let uses = if b.station.is_empty() { Vec::new() } else { vec![TargetUse::Craft,TargetUse::Workshop(id)] };
                 (b.door, if b.station.is_empty() { b.kind.clone() } else { format!("{} / {}", b.kind, b.station) },
                     format!("Entrance {},{} | condition {}. Station availability is checked by each recipe.", b.door.x, b.door.y, b.condition), 6, uses)
             }
@@ -109,6 +115,7 @@ impl Game {
         let r2 = i64::from(radius.min(64)).pow(2);
         let origin = self.player.position.tile();
         let mut refs = Vec::new();
+        refs.extend(self.ateliers.orders.values().filter(|j|!j.recovered&&j.cargo_at.distance2(origin)<=r2).map(|j|TargetRef::Production(j.id)));
         refs.extend(self.society.people.iter().filter(|p| p.hp > 0 && p.position.tile().distance2(origin) <= r2).map(|p| TargetRef::Person(p.id)));
         refs.extend(self.work.orders.values().filter(|j| (!j.status.terminal() || j.refundable()) && j.at.distance2(origin) <= r2).map(|j| TargetRef::Work(j.id)));
         refs.extend(self.economy.settlements.iter().filter(|s| s.center.distance2(origin) <= r2).map(|s| TargetRef::Market(s.id)));
@@ -121,5 +128,29 @@ impl Game {
         found.sort_by_key(|d| (d.distance2, d.target));
         found.truncate(64);
         found
+    }
+}
+
+impl crate::codec::Binary for TargetRef {
+    fn encode(&self, out: &mut Vec<u8>) {
+        use crate::codec::Binary;
+        let (tag, id) = match self {
+            Self::Person(id) => (0u8, *id), Self::Work(id) => (1, *id), Self::Structure(id) => (2, *id),
+            Self::Market(id) => (3, *id), Self::Building(id) => (4, *id), Self::Road(id) => (5, *id),
+            Self::Irrigation(id) => (6, *id), Self::Loot(id) => (7, *id),
+            Self::Production(id) => (9,*id),
+            Self::Tile(p) => { 8u8.encode(out); p.encode(out); return; }
+        };
+        tag.encode(out); id.encode(out);
+    }
+    fn decode(r: &mut crate::codec::Reader<'_>) -> crate::Result<Self> {
+        use crate::codec::Binary;
+        Ok(match u8::decode(r)? {
+            0 => Self::Person(u64::decode(r)?), 1 => Self::Work(u64::decode(r)?), 2 => Self::Structure(u64::decode(r)?),
+            3 => Self::Market(u64::decode(r)?), 4 => Self::Building(u64::decode(r)?), 5 => Self::Road(u64::decode(r)?),
+            6 => Self::Irrigation(u64::decode(r)?), 7 => Self::Loot(u64::decode(r)?), 8 => Self::Tile(crate::Pos::decode(r)?),
+            9 => Self::Production(u64::decode(r)?),
+            _ => return Err(crate::Error::invalid("invalid approach target tag")),
+        })
     }
 }

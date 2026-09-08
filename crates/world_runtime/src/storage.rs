@@ -22,9 +22,12 @@ fn pack(magic:&[u8;8],generation:u64,payload:&[u8])->Result<Vec<u8>> {
     sim_core::checksum64(payload.iter().copied()).encode(&mut bytes);bytes.extend_from_slice(payload);Ok(bytes)
 }
 fn unpack<'a>(bytes:&'a [u8],magic:&[u8;8])->Result<(u64,&'a [u8])> {
+    unpack_version(bytes,magic,RUNTIME_VERSION)
+}
+fn unpack_version<'a>(bytes:&'a [u8],magic:&[u8;8],version:u32)->Result<(u64,&'a [u8])> {
     let mut r=Reader::new(bytes)?;
     if r.take(8)?!=magic {return Err(Error::invalid("unrecognized file header"));}
-    if u32::decode(&mut r)?!=RUNTIME_VERSION {return Err(Error::invalid("unsupported simulation version; migration is required"));}
+    if u32::decode(&mut r)?!=version {return Err(Error::invalid("unsupported simulation version; migration is required"));}
     let generation=u64::decode(&mut r)?;let len=usize::try_from(u64::decode(&mut r)?).map_err(|_|Error::invalid("file length overflow"))?;
     let expected=u64::decode(&mut r)?;let payload=r.take(len)?;r.finish()?;
     if sim_core::checksum64(payload.iter().copied())!=expected {return Err(Error::invalid("file checksum mismatch"));}
@@ -216,4 +219,47 @@ impl Drop for AsyncSaver {
         drop(self.requests.take());
         if let Some(worker)=self.worker.take() {let _=worker.join();}
     }
+}
+
+/// Explicit conversion of the complete v6 schema. Replays require the original runtime.
+/// This keeps the original files untouched and starts a new command-recording segment.
+pub fn migrate_v6_snapshot(bytes:&[u8])->Result<Game> {
+    let mut r=Reader::new(bytes)?;
+    if r.take(8)?!=SNAPSHOT_MAGIC || u32::decode(&mut r)?!=6 {
+        return Err(Error::invalid("migration accepts only an original runtime-6 snapshot"));
+    }
+    let mut game=Game::decode_v6(&mut r)?;r.finish()?;
+    for event in &game.actions {
+        let mut encoded=Vec::new();event.action.encode(&mut encoded);
+        if encoded.first().is_none_or(|tag|*tag>48){return Err(Error::invalid("legacy snapshot contains a post-v6 command"));}
+    }
+    game.validate()?;
+    game.actions.clear();
+    game.validate()?;
+    Ok(game)
+}
+#[derive(Debug)]
+pub struct MigrationReport {pub source:PathBuf,pub source_generation:u64,pub recovered:bool,pub new_generation:u64}
+
+pub fn migrate_v6_save(source:&Path,destination:&Path)->Result<MigrationReport> {
+    if source==destination{return Err(Error::invalid("migration needs a different destination path"));}
+    let mut valid=Vec::new();let mut invalid=0;
+    for path in slots(source) {
+        if !path.exists(){continue;}
+        let parsed=(||{
+            let bytes=read_bounded(&path)?;
+            let (generation,payload)=unpack_version(&bytes,SAVE_MAGIC,6)?;
+            Ok::<_,Error>((generation,migrate_v6_snapshot(payload)?))
+        })();
+        match parsed {Ok((generation,game))=>valid.push((generation,game,path)),Err(_)=>invalid+=1}
+    }
+    valid.sort_by_key(|(generation,_,_)|*generation);
+    let Some((generation,game,path))=valid.pop()else{return Err(Error::invalid("no valid runtime-6 save generation to migrate"));};
+    let payload=snapshot_bytes(&game)?;
+    let _lock=WriterLock::acquire(destination)?;
+    let names=slots(destination);
+    if names.iter().any(|p|p.exists()){return Err(Error::invalid("migration destination must have no existing save slots"));}
+    let bytes=pack(SAVE_MAGIC,1,&payload)?;
+    publish(&names[0],&bytes)?;
+    Ok(MigrationReport{source:path,source_generation:generation,recovered:invalid>0,new_generation:1})
 }

@@ -1,6 +1,7 @@
 //! Software pixel renderer. Reads the authoritative world; never advances or changes it.
 #![forbid(unsafe_code)]
 mod work_ui;
+mod atelier_ui;
 pub mod actors;
 pub mod experience_ui;
 mod text;
@@ -18,9 +19,12 @@ const PAPER: u32 = 0xebe3cb;
 const ACCENT: u32 = 0x95c9b1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work, Context, Guide, Time }
+pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work, Context, Guide, Time, Atelier }
 #[derive(Debug, Clone)]
 pub struct UiState {
+    pub workshop: Option<u64>,
+    pub workshop_page: u8,
+    pub route_notice: Option<u64>,
     pub reset_visuals: bool,
     pub focus: Option<world_runtime::targets::TargetRef>,
     pub waypoint: Option<world_runtime::targets::TargetRef>,
@@ -42,7 +46,7 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { reset_visuals:false, focus: None, waypoint: None, work_focus: None, market: None, guide_visible: true,
+        Self { workshop:None,workshop_page:0,route_notice:None,reset_visuals:false, focus: None, waypoint: None, work_focus: None, market: None, guide_visible: true,
             clock: Default::default(), panel: Panel::None, selection: 0, inspect: None,
             message: "WASD move | Q select | E actions | F1 guide | Y time. Menus pause by default.".into(),
             build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None, chinese:false }
@@ -55,6 +59,7 @@ impl UiState {
     }
     pub fn reset_for_loaded_world(&mut self) {
         self.reset_visuals=true;
+        self.workshop=None;self.workshop_page=0;self.route_notice=None;
         self.focus=None;self.waypoint=None;self.work_focus=None;self.market=None;self.speaker=None;self.chest=None;
         self.inspect=None;self.build=None;self.panel=Panel::None;self.selection=0;
         self.clock.reset_after_load();self.sync_time();
@@ -74,6 +79,7 @@ pub fn menu_entries(game:&Game,ui:&UiState)->Vec<MenuEntry> {
 }
 fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     match ui.panel {
+        Panel::Atelier => atelier_ui::entries(game,ui),
         Panel::Context | Panel::Guide | Panel::Time => experience_ui::entries(game,ui),
         Panel::Work => work_ui::entries(game,ui),
         Panel::Inventory => {
@@ -295,6 +301,7 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
         if cell.fire>0&&n%4==0 {flame(frame,sx,sy,game.tick+n);}
     }}
     work_ui::sites(game,frame);
+    for b in &game.economy.buildings {if atelier_ui::cutaway(game,b.id){atelier_ui::floor(game,b.id,frame);}}
     for (i,b) in game.economy.buildings.iter().enumerate() {
         let p=b.origin.offset(i32::from(b.width)/2,i32::from(b.height));let (x,y)=point(game,p);
         if x> -250&&x<WIDTH as i32+250&&y> -250&&y<HEIGHT as i32+250 {objects.push((y,b.id,Drawable::Building(i)));}
@@ -307,6 +314,8 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
     for (_,_,object) in objects {match object {
         Drawable::Tree(p,n,h)=>{let (x,y)=point(game,p);tree(frame,x,y,n,h,game.season());}
         Drawable::Building(i)=>{
+            let b=&game.economy.buildings[i];
+            if atelier_ui::cutaway(game,b.id) {continue;}
             let b=&game.economy.buildings[i];let (x,y)=point(game,b.origin);let w=i32::from(b.width)*TILE;let h=i32::from(b.height)*TILE;
             frame.rect(x-10,y-8,w,h+6,0x435444);frame.rect(x-16,y-24,w,h,0xbaa786);
             frame.rect(x-20,y-45,w+8,h-14,0x66585a);
@@ -341,6 +350,7 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
         }}
         Drawable::Loot(id)=>{let p=&game.loot[&id];let (x,y)=point(game,p.at);frame.ellipse(x,y,9,4,0x485644);frame.rect(x-6,y-13,12,13,0xc3a26a);frame.rect(x-3,y-15,6,3,0x8a7551);}
     }}
+    atelier_ui::cargo_markers(game,frame);
     for p in &game.projectiles {let(x,y)=world_to_screen(game,p.position);frame.line(x,y,x-p.vx/8,y-p.vy/8,0xe1d6ae);}
     // Post-processing never feeds back into the simulation.
     let hour=game.minute()%1440/60;let light=match hour {0..=4|21..=23=>440,5|20=>600,6|19=>780,_=>1000};
@@ -415,7 +425,7 @@ fn hud(game:&Game,ui:&UiState,f:&mut Frame) {
 fn menu(game:&Game,ui:&UiState,f:&mut Frame) {
     let entries=menu_entries(game,ui);let selected=ui.selection.min(entries.len().saturating_sub(1));let start=selected.saturating_sub(11);
     f.rect(80,52,800,427,INK);f.outline(80,52,800,427,0x718d85);
-    let title=match (ui.panel,ui.chinese) {(Panel::Context,true)=>"对象操作".into(),(Panel::Guide,true)=>"河谷手册".into(),(Panel::Time,true)=>"时间控制".into(),_=>format!("{:?}",ui.panel)};
+    let title=match (ui.panel,ui.chinese) {(Panel::Atelier,true)=>"作坊与生产".into(),(Panel::Context,true)=>"对象操作".into(),(Panel::Guide,true)=>"河谷手册".into(),(Panel::Time,true)=>"时间控制".into(),_=>format!("{:?}",ui.panel)};
     f.text(99,69,&title,ACCENT,2);
     f.text(410,65,if ui.chinese {"上下 选择   Enter 执行   Esc 关闭"}else{"UP/DOWN SELECT | ENTER ACT | ESC CLOSE"},PAPER,1);
     let time_label=ui.clock.pause_reason(true).map_or(if ui.chinese{"菜单中时间继续；P 暂停"}else{"TIME RUNS | P PAUSES"},|p|p.label(ui.chinese));

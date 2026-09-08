@@ -134,3 +134,36 @@ repair-equipment
 `talk` is now a mutating Action with a daily contact reward guard, not only a read-only query. `family`, `population`, `council` and `geology` are bounded-purpose views; they do not themselves execute a gameplay action. Ordinary geology queries require prior survey. Candidate id 0 is the player, not an NPC index. NPC ids remain persistent ids starting at 1000000. Registering citizenship transfers 10 copper to a real treasury. Voting does not create coins. Policy commands require actual office and proximity to Rivermeet. Direct item uses consume one item, not an arbitrary stack.
 
 Historical version 4 snapshots were incompatible with version 3. The current runtime is 5 and rejects both; prefer new paths such as `saves/agent-v5`. Do not change binary version headers to bypass schema checks. See `LIVING_SYSTEMS.zh-CN.md` for constraints and what remains incomplete.
+
+## 0.8 autonomy and atelier extension
+
+These commands submit the same authoritative Action as native controls. Numeric building/order/NPC IDs are stable identities, not vector offsets.
+
+```text
+approach building:10008
+approach gather log 1 X Y
+approach resume WORK_ID
+approach cancel
+route
+workshops
+workshop 10008
+workshop rent 10008 1
+workshop deposit 10008 log 2
+workshop take 10008 log 1
+workshop collect 10008 plank 1
+workshop tool 10008 install
+workshop tool 10008 take
+workshop leave 10008
+production-offer 10008 saw_planks 2 player
+production start 10008 saw_planks 2 player
+production start 10008 saw_planks 1 NPC_ID
+production latest
+production pause latest
+production resume latest
+production cancel latest
+production claim latest
+wait-approach-safe 15
+wait-production-safe latest 120
+```
+
+Queries return actual claims, free stock, cargo, location, wage escrow and failure explanation. Claims are not additional inventory. Safety waits advance the existing world synchronously, with finite budgets. Failure leaves elapsed time and current state intact. Direct inspection on arrival does not accept a trade. Version-6 save conversion is a separate executable command `world_cli migrate-v6 OLD_BASE NEW_BASE`; old replays are not converted.

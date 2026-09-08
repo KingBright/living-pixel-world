@@ -38,6 +38,12 @@ impl Game {
                 if p.sleeping {s.kind=ActivityKind::Resting;return Some(s);}
                 if p.dodge_until>self.tick {s.kind=ActivityKind::Dodging;return Some(s);}
                 if p.swing_tick.is_some() || p.attack_ready>self.tick {s.kind=ActivityKind::Attacking;return Some(s);}
+                if self.autonomy.approach.is_some() {
+                    s.kind=ActivityKind::Travelling;s.wants_motion=true;s.reason="Following a collision-checked approach path.".into();return Some(s);
+                }
+                if let Some(j)=self.ateliers.active_for(actor) { if !j.paused {
+                    project_production(j,&mut s);return Some(s);
+                }}
                 if s.wants_motion {s.kind=ActivityKind::Travelling;return Some(s);}
                 if let Some(j) = self.work.player_active.and_then(|id| self.work.orders.get(&id)) {
                     s.work=Some(j.id);s.progress=Some((j.progress_ticks,j.labor_ticks));
@@ -65,6 +71,9 @@ impl Game {
                 let mut s=ActivitySnapshot {actor,position:p.position,facing:heading,kind:ActivityKind::Idle,wants_motion,held,
                     child:!p.adult(self.minute()/1440),appearance:p.appearance,work:None,progress:None,reason:format!("Destination {},{}",p.destination.x,p.destination.y)};
                 if p.hp==0 {s.kind=ActivityKind::Incapacitated;return Some(s);}
+                if let Some(j)=self.ateliers.active_for(actor) { if !j.paused && p.intent==Intent::Work {
+                    project_production(j,&mut s);return Some(s);
+                }}
                 let current=match p.intent {
                     Intent::Sleep=>ActivityKind::Resting,Intent::Work=>ActivityKind::Working,Intent::Eat=>ActivityKind::Eating,
                     Intent::Socialize=>ActivityKind::Talking,Intent::Trade=>ActivityKind::Talking,Intent::Shelter=>ActivityKind::Sheltering,
@@ -88,4 +97,26 @@ impl Game {
             }
         }
     }
+}
+
+impl crate::codec::Binary for ActorRef {
+    fn encode(&self, out: &mut Vec<u8>) {
+        use crate::codec::Binary;
+        match self { Self::Player => 0u8.encode(out), Self::Person(id) => { 1u8.encode(out); id.encode(out); } }
+    }
+    fn decode(r: &mut crate::codec::Reader<'_>) -> crate::Result<Self> {
+        use crate::codec::Binary;
+        match u8::decode(r)? { 0 => Ok(Self::Player), 1 => Ok(Self::Person(u64::decode(r)?)), _ => Err(crate::Error::invalid("invalid worker identity tag")) }
+    }
+}
+
+fn project_production(j:&crate::atelier::ProductionOrder,s:&mut ActivitySnapshot) {
+    use crate::atelier::ProductionStage;
+    s.work=Some(j.id);s.progress=Some((j.completed_batches,j.batches));
+    s.reason=format!("{} | {} | cargo physically at {},{}",j.stage.key(),j.blocked,j.cargo_at.x,j.cargo_at.y);
+    s.held=if !j.cargo_in.stacks.is_empty()||!j.cargo_out.stacks.is_empty(){HeldProp::Parcel}else if j.tool.is_some(){HeldProp::Tool}else{HeldProp::None};
+    s.wants_motion=j.route.as_ref().is_some_and(|r|r.cursor<r.points.len());
+    s.kind=if !j.blocked.is_empty(){ActivityKind::Waiting}else if s.wants_motion {
+        if s.held==HeldProp::Parcel{ActivityKind::Carrying}else{ActivityKind::Travelling}
+    }else if j.stage==ProductionStage::Working{ActivityKind::Working}else{ActivityKind::Idle};
 }

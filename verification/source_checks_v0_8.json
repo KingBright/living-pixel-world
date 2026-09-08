@@ -1,0 +1,1166 @@
+{
+  "authoring_release": "0.8.0",
+  "baseline_commit": "800d9a6fff0539f30f863df28cd85230f2b29a86",
+  "scope": "file and lexical checks only; NOT Rust parse/type/behavior validation",
+  "rust_files": 73,
+  "rust_lines": 11870,
+  "test_declarations": 260,
+  "rust_tests_executed": 0,
+  "macro_serializers": 63,
+  "action_variants": 59,
+  "legacy_action_tags_unchanged": true,
+  "legacy_game_field_order_verified": true,
+  "protected_files_checked": 11,
+  "lexical_scan": [
+    {
+      "path": "apps/world_client/src/fonts.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "apps/world_client/src/main.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "apps/world_client/src/smoke.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/hydrology/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/sim_core/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/simulation/src/journal.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/simulation/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/simulation/tests/scenarios.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_cli/src/main.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_headless/src/main.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_headless/src/pixels.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_model/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/actions.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/activity.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/affordances.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/atelier.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/atelier_runtime.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/autonomy.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/autonomy_protocol.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/civic.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/codec.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/content.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/demography.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/ecology.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/economy.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/experience_protocol.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/field_guide.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/game.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/geology.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/interaction_protocol.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/interactions.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/locomotion.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/navigation.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/objectives.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/protocol.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/quests.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/resources.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/scenarios.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/session.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/society.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/storage.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/streaming.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/targets.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/terrain.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/types.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/waterworks.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/weather.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/work.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/work_protocol.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/src/work_runtime.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/acceptance.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/autonomy_production.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/experience.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/interaction_outcomes.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/living_systems.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/migration_v6.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_runtime/tests/work_acceptance.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/actors.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/atelier_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/audio.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/experience_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/text.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/src/work_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/tests/atelier_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/tests/experience_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/tests/interaction_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/tests/read_only.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/world_view/tests/work_ui.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/worldgen/src/drainage.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "crates/worldgen/src/lib.rs",
+      "lexical_error_tokens": []
+    },
+    {
+      "path": "tools/validate.rs",
+      "lexical_error_tokens": []
+    }
+  ],
+  "serialized_fields": [
+    {
+      "type": "RecordedAction",
+      "fields": [
+        "tick",
+        "sequence",
+        "action"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Workshop",
+      "fields": [
+        "building",
+        "last_known_door",
+        "paid_until_minute",
+        "input",
+        "output",
+        "tool"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ProductionOrder",
+      "fields": [
+        "id",
+        "building",
+        "recipe",
+        "batches",
+        "worker",
+        "stage",
+        "paused",
+        "reserved",
+        "cargo_in",
+        "cargo_out",
+        "tool",
+        "completed_batches",
+        "labor_ticks",
+        "wage_escrow",
+        "wages_paid",
+        "cargo_at",
+        "route",
+        "retry_at",
+        "path_failures",
+        "observed_hp",
+        "blocked",
+        "started_tick",
+        "ended_tick",
+        "recovered"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "AtelierBook",
+      "fields": [
+        "workshops",
+        "orders"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ApproachOrder",
+      "fields": [
+        "target",
+        "arrival",
+        "route",
+        "started_tick",
+        "deadline",
+        "observed_hp",
+        "repaths",
+        "next_repath",
+        "needs_repath"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ApproachOutcome",
+      "fields": [
+        "target",
+        "tick",
+        "status",
+        "message"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Autonomy",
+      "fields": [
+        "approach",
+        "outcome"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Council",
+      "fields": [
+        "citizenship",
+        "player_faction",
+        "standing",
+        "ballot",
+        "term",
+        "public_relief",
+        "forest_protection",
+        "last_results",
+        "nominees",
+        "relief_units",
+        "donated_coins",
+        "last_daily"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Item",
+      "fields": [
+        "key",
+        "name",
+        "mass_g",
+        "base_price",
+        "nutrition",
+        "perish_days",
+        "durability",
+        "group"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Recipe",
+      "fields": [
+        "key",
+        "name",
+        "station",
+        "minutes",
+        "inputs",
+        "outputs"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "PlantDef",
+      "fields": [
+        "key",
+        "name",
+        "habitats",
+        "min_temp",
+        "max_temp",
+        "moisture",
+        "growth_g_day",
+        "fire_resistance",
+        "harvest",
+        "mature_g",
+        "form"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "AnimalDef",
+      "fields": [
+        "key",
+        "name",
+        "habitats",
+        "diet",
+        "mass_g",
+        "food_g_day",
+        "birth_permille",
+        "hp",
+        "fear",
+        "product"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "AnchorDef",
+      "fields": [
+        "key",
+        "title",
+        "objective",
+        "item",
+        "quantity",
+        "prerequisite",
+        "reward",
+        "description"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Catalog",
+      "fields": [
+        "items",
+        "recipes",
+        "plants",
+        "animals",
+        "anchors",
+        "fingerprint"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "EcologyLedger",
+      "fields": [
+        "primary_growth_g",
+        "sown_g",
+        "grazed_g",
+        "predation_g",
+        "respired_g",
+        "carcass_g",
+        "birth_mass_g",
+        "fire_loss_g",
+        "detoxified_g"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Herd",
+      "fields": [
+        "id",
+        "species",
+        "cell",
+        "members",
+        "next_serial",
+        "reserve_g",
+        "birth_credit",
+        "disease",
+        "injuries",
+        "product_day",
+        "product_used_g"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Animal",
+      "fields": [
+        "id",
+        "herd",
+        "position",
+        "hp",
+        "frightened_until",
+        "attack_ready",
+        "direction"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Ecology",
+      "fields": [
+        "herds",
+        "active",
+        "ledger"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Building",
+      "fields": [
+        "id",
+        "settlement",
+        "kind",
+        "origin",
+        "width",
+        "height",
+        "door",
+        "station",
+        "condition"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ProductionJob",
+      "fields": [
+        "recipe",
+        "batches",
+        "due_minute",
+        "reserved"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Settlement",
+      "fields": [
+        "id",
+        "name",
+        "center",
+        "cell",
+        "tier",
+        "treasury",
+        "inventory",
+        "prices",
+        "jobs",
+        "population",
+        "prosperity",
+        "unrest",
+        "workers_active",
+        "stations",
+        "recipes",
+        "histories"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Road",
+      "fields": [
+        "id",
+        "from",
+        "to",
+        "cells",
+        "bridge_cell",
+        "condition",
+        "length_m"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Caravan",
+      "fields": [
+        "id",
+        "road",
+        "from",
+        "to",
+        "item",
+        "quantity",
+        "escrow",
+        "remaining_minutes",
+        "waiting"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "DeliveryReceipt",
+      "fields": [
+        "sequence",
+        "caravan",
+        "minute",
+        "road_id",
+        "from",
+        "to",
+        "item",
+        "quantity",
+        "payment"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Polity",
+      "fields": [
+        "name",
+        "leader",
+        "tax_permille",
+        "legitimacy",
+        "election_day"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Economy",
+      "fields": [
+        "settlements",
+        "buildings",
+        "roads",
+        "caravans",
+        "polity",
+        "next_caravan",
+        "ledger",
+        "deliveries",
+        "next_delivery"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Settings",
+      "fields": [
+        "seed",
+        "size_m",
+        "active_radius",
+        "sandbox"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Equipment",
+      "fields": [
+        "item",
+        "durability"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Player",
+      "fields": [
+        "position",
+        "dx",
+        "dy",
+        "facing",
+        "hp",
+        "stamina",
+        "hunger",
+        "coins",
+        "inventory",
+        "equipment",
+        "spare_equipment",
+        "crafting",
+        "sleeping",
+        "attack_ready",
+        "swing_tick",
+        "dodge_until",
+        "invulnerable_until",
+        "gather_ready",
+        "wanted",
+        "reputation",
+        "defeated",
+        "visited",
+        "deaths",
+        "surveys",
+        "light_until"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Structure",
+      "fields": [
+        "id",
+        "kind",
+        "at",
+        "health",
+        "open",
+        "footprint",
+        "inventory"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "GroundLoot",
+      "fields": [
+        "id",
+        "at",
+        "inventory",
+        "owner"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Projectile",
+      "fields": [
+        "id",
+        "position",
+        "vx",
+        "vy",
+        "damage",
+        "expires"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WorldEvent",
+      "fields": [
+        "id",
+        "tick",
+        "at",
+        "kind",
+        "text"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Game",
+      "fields": [
+        "objectives",
+        "work",
+        "waterworks",
+        "scenario",
+        "settings",
+        "tick",
+        "catalog",
+        "atlas",
+        "stream",
+        "weather",
+        "ecology",
+        "economy",
+        "society",
+        "quests",
+        "player",
+        "council",
+        "structures",
+        "loot",
+        "projectiles",
+        "water",
+        "initial_coins",
+        "next_id",
+        "events",
+        "actions",
+        "next_sequence",
+        "autonomy",
+        "ateliers"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Deposit",
+      "fields": [
+        "mineral",
+        "initial_g",
+        "remaining_g",
+        "extracted_g"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Strata",
+      "fields": [
+        "rock",
+        "deposits"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "RoutePlan",
+      "fields": [
+        "destination",
+        "radius",
+        "points",
+        "cursor"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Objective",
+      "fields": [
+        "key",
+        "title",
+        "condition",
+        "created_tick",
+        "baseline",
+        "progress",
+        "completed_tick",
+        "evidence"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ObjectiveBook",
+      "fields": [
+        "entries",
+        "delivery_cursor"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Contract",
+      "fields": [
+        "id",
+        "title",
+        "description",
+        "goal",
+        "town",
+        "target",
+        "target_id",
+        "item",
+        "quantity",
+        "reward",
+        "escrow",
+        "status",
+        "prerequisite",
+        "deadline_minute",
+        "authored"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "QuestBook",
+      "fields": [
+        "contracts",
+        "next_id",
+        "discovered"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "ScenarioState",
+      "fields": [
+        "key",
+        "title",
+        "briefing",
+        "source",
+        "objective",
+        "focus",
+        "supplier"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Memory",
+      "fields": [
+        "minute",
+        "kind",
+        "subject",
+        "value",
+        "text"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Npc",
+      "fields": [
+        "id",
+        "name",
+        "appearance",
+        "settlement",
+        "household",
+        "kin",
+        "occupation",
+        "position",
+        "home",
+        "workplace",
+        "hp",
+        "hunger",
+        "fatigue",
+        "courage",
+        "coins",
+        "inventory",
+        "intent",
+        "destination",
+        "path",
+        "memories",
+        "relationships",
+        "player_trust",
+        "attack_ready",
+        "birth_day",
+        "parents",
+        "spouse",
+        "generation",
+        "culture",
+        "faction",
+        "death_day",
+        "estate_settled",
+        "birth_ready_day",
+        "last_contact_day"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Society",
+      "fields": [
+        "people",
+        "last_event_id",
+        "next_person_id",
+        "last_demography_day",
+        "births",
+        "deaths"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "TileEdit",
+      "fields": [
+        "elevation_dm",
+        "flags"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "DormantWater",
+      "fields": [
+        "total_l",
+        "nonzero"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Streaming",
+      "fields": [
+        "active",
+        "dormant",
+        "edits",
+        "centre",
+        "radius"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "PlantPatch",
+      "fields": [
+        "species",
+        "biomass_g",
+        "capacity_g",
+        "age_days",
+        "growth_remainder",
+        "seed_bank"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Cell",
+      "fields": [
+        "elevation_dm",
+        "spill_dm",
+        "base_temperature",
+        "climate_moisture",
+        "fertility",
+        "habitat",
+        "downstream",
+        "accumulation",
+        "surface_l",
+        "soil_l",
+        "snow_l",
+        "ice_l",
+        "pollutant_g",
+        "fire",
+        "plants",
+        "geology",
+        "dead_organic_g"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Atlas",
+      "fields": [
+        "seed",
+        "size_m",
+        "side",
+        "cells"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Pos",
+      "fields": [
+        "x",
+        "y"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Position",
+      "fields": [
+        "x",
+        "y"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Inventory",
+      "fields": [
+        "stacks"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "MaterialLedger",
+      "fields": [
+        "harvested_g",
+        "produced_g",
+        "consumed_g",
+        "process_waste_g",
+        "spoiled_g",
+        "burned_g"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WaterLedger",
+      "fields": [
+        "initial_l",
+        "rain_l",
+        "injected_l",
+        "evaporated_l",
+        "ocean_out_l",
+        "harvested_l",
+        "returned_l"
+      ],
+      "declaration_candidates": 2
+    },
+    {
+      "type": "IrrigationChannel",
+      "fields": [
+        "id",
+        "origin_job",
+        "at",
+        "enabled",
+        "transferred_l",
+        "last_transfer_l"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Waterworks",
+      "fields": [
+        "channels"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WeatherCell",
+      "fields": [
+        "temperature",
+        "humidity",
+        "pressure",
+        "cloud",
+        "wind_x",
+        "wind_y",
+        "kind",
+        "rain_remainder_um",
+        "evaporation_remainder_um"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "Weather",
+      "fields": [
+        "side",
+        "block_chunks",
+        "cells"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WorkOrder",
+      "fields": [
+        "id",
+        "spec",
+        "at",
+        "title",
+        "cost",
+        "reserved",
+        "labor_ticks",
+        "progress_ticks",
+        "status",
+        "created_tick",
+        "ended_tick",
+        "hired_npc",
+        "hire_ticks",
+        "wage_escrow",
+        "wage_paid",
+        "last_block",
+        "result_id"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WorkReceipt",
+      "fields": [
+        "sequence",
+        "tick",
+        "job",
+        "kind",
+        "amount"
+      ],
+      "declaration_candidates": 1
+    },
+    {
+      "type": "WorkBoard",
+      "fields": [
+        "orders",
+        "player_active",
+        "receipts",
+        "next_receipt"
+      ],
+      "declaration_candidates": 1
+    }
+  ],
+  "failures": []
+}

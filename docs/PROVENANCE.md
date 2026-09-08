@@ -1,3 +1,13 @@
+# v0.8 provenance update
+
+Based on full mounted v0.7 Git bundle at 800d9a6fff0539f30f863df28cd85230f2b29a86. Local branch feat/v08-autonomy-production. This is not the old incomplete GitHub import. Source and tests were authored locally, then execution and file checks were attempted. Missing Rust tools blocked actual execution. No external service received source code.
+
+Canonical state and actions intentionally change in this iteration: authoring 0.8.0, runtime/save 7. The old v6 decoder retains the exact previous field order; the explicit converter initializes new systems and resets only the recording segment. This is an implemented migration contract, not an executed compatibility result. Original requirements/design/catalog remain byte-identical. Previous release notes are preserved in docs/archive/v0.7 and Git history.
+
+No font files, credentials, runtime scripts in a second language, fabricated screenshots or passing reports were added. Private file-edit/check scripts outside the repository are not shipped. No GitHub or persistent Library mutation occurred. Final external delivery JSON reports verified archive/bundle recovery separately from runtime status.
+
+---
+
 # v0.7 provenance update
 
 Based on the full mounted v0.6 Git bundle, commit `83671415b067f72ce1c6ad32723baa727d2e68f2`, not the incomplete remote branch. New branch: feat/v07-playable-loop. This iteration follows the user's feature-first/consolidated-validation order. Local code and data were authored, then inspected; compiler/native execution was unavailable. Official rustup script retrieval failed at DNS resolution, not a compiler error.

@@ -118,8 +118,10 @@ fn calm()->Game{
     let g=calm();let mut w=BoundedWait::begin(&g,WaitFor::Minutes(5)).unwrap();w.cancel();w.cancel();assert_eq!(w.stop,Some(WaitStop::Cancelled));assert_eq!(w.last_tick,g.tick);
 }
 #[test] fn rendering_time_policy_cannot_change_canonical_snapshot_format(){
-    assert_eq!(world_runtime::RUNTIME_VERSION,6);let g=world();let bytes=world_runtime::storage::snapshot_bytes(&g).unwrap();
-    // Use the existing production decoder; UI-only changes require no version-7 file header.
+    let g=world();let bytes=world_runtime::storage::snapshot_bytes(&g).unwrap();
+    let mut clock=SessionClock::default();clock.speed=16;clock.pause_in_menus=false;
+    assert_eq!(world_runtime::storage::snapshot_bytes(&g).unwrap(),bytes);
+    // Host settings remain outside the canonical schema, including after new domain fields were added.
     let loaded=world_runtime::storage::from_snapshot(&bytes).unwrap();assert_eq!(loaded.checksum(),g.checksum());
 }
 

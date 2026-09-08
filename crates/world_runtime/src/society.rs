@@ -80,6 +80,9 @@ impl Society {
         self.minute_with_work(atlas,stream,economy,catalog,weather,minute,player,wanted,&BTreeMap::new());
     }
     pub fn minute_with_work(&mut self,atlas:&Atlas,stream:&Streaming,economy:&mut Economy,catalog:&Catalog,weather:&Weather,minute:u64,player:Position,wanted:u16,assignments:&BTreeMap<EntityId,Pos>) {
+        self.minute_with_assignments(atlas,stream,economy,catalog,weather,minute,player,wanted,assignments,&std::collections::BTreeSet::new());
+    }
+    pub fn minute_with_assignments(&mut self,atlas:&Atlas,stream:&Streaming,economy:&mut Economy,catalog:&Catalog,weather:&Weather,minute:u64,player:Position,wanted:u16,assignments:&BTreeMap<EntityId,Pos>,motion_excluded:&std::collections::BTreeSet<u64>) {
         let hour=minute%1440/60;
         for p in &mut self.people {
             if p.hp==0 {continue;}
@@ -123,7 +126,7 @@ impl Society {
                 if p.memories.len()>32 {p.memories.remove(0);}
             }
             // Distant people retain identity and needs, but do not run fine A*.
-            if !p.position.near(player,128) {
+            if !p.position.near(player,128)&&!motion_excluded.contains(&p.id) {
                 let from=p.position.tile();let next=from.offset((p.destination.x-from.x).signum(),(p.destination.y-from.y).signum());
                 if walkable(atlas,stream,next) {p.position=Position::at(next);}
             }
@@ -184,8 +187,11 @@ impl Society {
         }
     }
     pub fn motion(&mut self,atlas:&Atlas,stream:&Streaming,player:Position,tick:u64) {
+        self.motion_excluding(atlas,stream,player,tick,&std::collections::BTreeSet::new());
+    }
+    pub fn motion_excluding(&mut self,atlas:&Atlas,stream:&Streaming,player:Position,tick:u64,excluded:&std::collections::BTreeSet<u64>) {
         for p in &mut self.people {
-            if p.hp==0||!p.position.near(player,128)||matches!(p.intent,Intent::Sleep|Intent::Shelter)&&p.position.tile()==p.home {continue;}
+            if excluded.contains(&p.id)||p.hp==0||!p.position.near(player,128)||matches!(p.intent,Intent::Sleep|Intent::Shelter)&&p.position.tile()==p.home {continue;}
             if p.path.is_empty()&&p.position.tile()!=p.destination&&tick%60==p.id%60 {
                 if let PathResult::Found(path)=local_path(atlas,stream,p.position.tile(),p.destination,2048) {p.path=path;}
             }

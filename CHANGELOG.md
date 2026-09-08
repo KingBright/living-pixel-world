@@ -1,3 +1,13 @@
+# 0.8.0 source candidate
+
+Added bounded shared approach locomotion, explicit arrival operations, persistent rental work positions and input/output/tool ownership. Player and hired NPC production orders reserve actual source stock, carry it to the work position, process complete batches, return worn tools and physically deliver products. Cancellation returns unused inputs separately from completed products. Injury, needs, expiry and death preserve recoverable property and earned/unearned wage ownership. Existing ordinary-town production is not claimed to be fully physical.
+
+New Z/Tab atelier controls, F2 approach, activity/cargo projection, simple indoor cutaway, structured CLI queries and bounded waits reuse the existing authority. Software 0.8.0 uses runtime/save 7; Action tags 0..48 are unchanged and 49..58 are appended. Explicit full-schema v6 save migration writes to an unused path, leaves source files unchanged and begins a new recording segment. Migration and old-runtime compatibility remain unexecuted.
+
+43 new test declarations, 260 total, 0 executed. The compiler and Cargo are absent; toolchain fetch failed DNS. File/lexical checks and artifact integrity checks are not Rust or native acceptance. No remote GitHub writes, new external dependencies or font redistribution.
+
+---
+
 # 0.7.0 source candidate
 
 Added stable target queries and explicit context selection, shared read-only actor activity, displacement-sampled layered pixel poses, host-only pause/clock/bounded waits, optional data-backed field guidance and a supplies-not-gifted river journey configuration. Native context/guide/time panels and CLI queries/waits share runtime projections. Menus now pause by default with explicit opt-out. Pointer overlays no longer pass input into the world behind them. Loading clears host waits/targets and pauses.

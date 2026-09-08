@@ -5,7 +5,7 @@ use world_runtime::{Game,Settings,Error,Result};
 use world_runtime::{content::Catalog,protocol::{self,Request},storage::{self,ReplayTape,ReplayBudget}};
 use world_view::{Frame,UiState};
 
-const USAGE:&str="Living Pixel World 0.7 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR --scenario NAME_OR_TSV\nAll query/mutation replies are one JSON object per line. No shell execution.\nRead-only targets, activity, guide, offer ACTION and goals explain decisions. wait-safe / wait-work-safe / wait-goal-safe share the native safety-wait policy. until-goal KEY MAX_MINUTES advances with a finite budget. Use the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
+const USAGE:&str="Living Pixel World 0.8 source candidate\n\nworld_cli new [--seed 42 --size 8000 --radius 1 --save saves/valley]\nworld_cli shell [--load saves/valley] [world options]\nworld_cli run examples/smoke.lpw [world options]\nworld_cli render saves/valley frame.bmp\nworld_cli replay recording.lpwr [--ticks 1000000 --work 1000000000]\nworld_cli soak --days 1 [world options] [--save saves/soak]\nworld_cli content [assets/catalog]\nworld_cli migrate-v6 OLD_SAVE_BASE NEW_SAVE_BASE\n\nWorld options: --seed N --size METRES --radius 0|1|2 --sandbox --catalog DIR --scenario NAME_OR_TSV\nAll query/mutation replies are one JSON object per line. No shell execution.\nRead-only targets, activity, guide, offer ACTION and goals explain decisions. wait-safe / wait-work-safe / wait-goal-safe share the native safety-wait policy. until-goal KEY MAX_MINUTES advances with a finite budget. Use the in-session help command for the command language. Paths are local.\nSnapshots use PATH.slot0 and PATH.slot1. The CLI never silently chooses a new seed.";
 
 #[derive(Default)]
 struct Arguments {positional:Vec<String>,values:BTreeMap<String,String>,flags:BTreeSet<String>}
@@ -137,6 +137,11 @@ fn run()->Result<()> {
                 }
             }
             if let Some(path)=args.values.get("--save") {storage::save(Path::new(path),&session.game)?;}
+        }
+        "migrate-v6"=>{
+            if args.positional.len()!=3{return Err(Error::invalid("migrate-v6 requires OLD_SAVE_BASE NEW_SAVE_BASE"));}
+            let result=storage::migrate_v6_save(Path::new(&args.positional[1]),Path::new(&args.positional[2]))?;
+            println!("{{\"migrated\":true,\"from_version\":6,\"to_version\":7,\"source_generation\":{},\"recovered\":{},\"new_generation\":{}}}",result.source_generation,result.recovered,result.new_generation);
         }
         "render"=>{
             if args.positional.len()!=3 {return Err(Error::invalid("render requires SAVE_BASE FRAME.bmp"));}

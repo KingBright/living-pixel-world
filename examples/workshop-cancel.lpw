@@ -1,0 +1,17 @@
+# Cancel before pickup: release a claim rather than duplicate physical inventory.
+buy 0 log 2
+approach building:10008
+wait-approach-safe 15
+workshop rent 10008 1
+equip axe
+workshop tool 10008 install
+workshop deposit 10008 log 2
+production start 10008 saw_planks 2 player
+production cancel latest
+production claim latest
+workshop take 10008 log 2
+workshop tool 10008 take
+workshop leave 10008
+verify
+save out/workshop-cancel
+record out/workshop-cancel.lpwr

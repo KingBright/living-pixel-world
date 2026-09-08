@@ -6,6 +6,16 @@ pub enum BuildKind {Campfire,Gate,Bridge,Wall,Farm,Well,Chest}
 crate::binary_enum!(BuildKind {Campfire=0,Gate=1,Bridge=2,Wall=3,Farm=4,Well=5,Chest=6});
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Action {
+    Approach {target:crate::targets::TargetRef,arrival:crate::autonomy::Arrival},
+    StopApproach,
+    RentWorkshop {building:u64,days:u8},
+    LeaveWorkshop {building:u64},
+    WorkshopTransfer {building:u64,item:ItemId,quantity:u32,mode:u8},
+    WorkshopTool {building:u64,install:bool},
+    StartProduction {building:u64,recipe:u16,batches:u32,worker:crate::activity::ActorRef},
+    PauseProduction {id:u64,paused:bool},
+    CancelProduction {id:u64},
+    ClaimProduction {id:u64},
     StartWork {spec:crate::work::WorkSpec}, PauseWork {id:u64}, ResumeWork {id:u64},
     CancelWork {id:u64}, RefundWork {id:u64}, HireWork {id:u64,npc:u64}, ReleaseWork {id:u64},
     ToggleIrrigation {id:u64},
@@ -26,6 +36,16 @@ impl Binary for Action {
     fn encode(&self,out:&mut Vec<u8>) {
         macro_rules! fields {($tag:expr,$($v:expr),*)=>{{$tag.encode(out);$($v.encode(out);)*}};}
         match self {
+            Self::Approach{target,arrival}=>fields!(49u8,target,arrival),
+            Self::StopApproach=>50u8.encode(out),
+            Self::RentWorkshop{building,days}=>fields!(51u8,building,days),
+            Self::LeaveWorkshop{building}=>fields!(52u8,building),
+            Self::WorkshopTransfer{building,item,quantity,mode}=>fields!(53u8,building,item,quantity,mode),
+            Self::WorkshopTool{building,install}=>fields!(54u8,building,install),
+            Self::StartProduction{building,recipe,batches,worker}=>fields!(55u8,building,recipe,batches,worker),
+            Self::PauseProduction{id,paused}=>fields!(56u8,id,paused),
+            Self::CancelProduction{id}=>fields!(57u8,id),
+            Self::ClaimProduction{id}=>fields!(58u8,id),
             Self::StartWork{spec}=>fields!(41u8,spec),Self::PauseWork{id}=>fields!(42u8,id),
             Self::ResumeWork{id}=>fields!(43u8,id),Self::CancelWork{id}=>fields!(44u8,id),
             Self::RefundWork{id}=>fields!(45u8,id),Self::HireWork{id,npc}=>fields!(46u8,id,npc),
@@ -51,6 +71,16 @@ impl Binary for Action {
     }
     fn decode(r:&mut Reader<'_>)->Result<Self> {
         Ok(match u8::decode(r)? {
+            49=>Self::Approach{target:crate::targets::TargetRef::decode(r)?,arrival:crate::autonomy::Arrival::decode(r)?},
+            50=>Self::StopApproach,
+            51=>Self::RentWorkshop{building:u64::decode(r)?,days:u8::decode(r)?},
+            52=>Self::LeaveWorkshop{building:u64::decode(r)?},
+            53=>Self::WorkshopTransfer{building:u64::decode(r)?,item:ItemId::decode(r)?,quantity:u32::decode(r)?,mode:u8::decode(r)?},
+            54=>Self::WorkshopTool{building:u64::decode(r)?,install:bool::decode(r)?},
+            55=>Self::StartProduction{building:u64::decode(r)?,recipe:u16::decode(r)?,batches:u32::decode(r)?,worker:crate::activity::ActorRef::decode(r)?},
+            56=>Self::PauseProduction{id:u64::decode(r)?,paused:bool::decode(r)?},
+            57=>Self::CancelProduction{id:u64::decode(r)?},
+            58=>Self::ClaimProduction{id:u64::decode(r)?},
             41=>Self::StartWork{spec:crate::work::WorkSpec::decode(r)?},42=>Self::PauseWork{id:u64::decode(r)?},
             43=>Self::ResumeWork{id:u64::decode(r)?},44=>Self::CancelWork{id:u64::decode(r)?},45=>Self::RefundWork{id:u64::decode(r)?},
             46=>Self::HireWork{id:u64::decode(r)?,npc:u64::decode(r)?},47=>Self::ReleaseWork{id:u64::decode(r)?},48=>Self::ToggleIrrigation{id:u64::decode(r)?},

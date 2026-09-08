@@ -1,0 +1,18 @@
+# NPC 1000000 is a real local adult in the retained seeded population.
+# Admission and daily needs can reject/block work. Do not force the worker's intent.
+buy 0 log 1
+approach building:10008
+wait-approach-safe 15
+workshop rent 10008 1
+equip axe
+workshop tool 10008 install
+workshop deposit 10008 log 1
+production-offer 10008 saw_planks 1 1000000
+production start 10008 saw_planks 1 1000000
+wait-production-safe latest 120
+production latest
+production claim latest
+workshop collect 10008 plank 3
+verify
+save out/workshop-npc
+record out/workshop-npc.lpwr

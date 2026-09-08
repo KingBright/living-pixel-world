@@ -194,6 +194,9 @@ impl Game {
     }
 
     pub(crate) fn hire_worker(&mut self, id: u64, npc: u64) -> Result<String> {
+        if self.ateliers.active_for(crate::activity::ActorRef::Person(npc)).is_some() {
+            return Err(Error::invalid("worker is already reserved by physical production"));
+        }
         let job = self.work.orders.get(&id).ok_or_else(|| Error::invalid("unknown work order"))?;
         if job.status.terminal() || job.hired_npc.is_some() || job.remaining_ticks() == 0 {
             return Err(Error::invalid("this order cannot hire another worker"));

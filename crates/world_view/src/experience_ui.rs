@@ -19,9 +19,19 @@ fn choices(game:&Game,ui:&UiState)->Vec<Choice> {
             let Some(t)=game.target_details(target)else{return vec![row(text(zh,"Selected object is gone","选中对象已不存在"),text(zh,"No other object was substituted. Close this panel and select again.","不会自动替换成另一个对象。关闭面板后重新选择。"),None,Route::None)];};
             rows.push(row(t.title.clone(),t.summary.clone(),None,Route::None));
             rows.push(row(text(zh,"Pin this location / person","标记这个位置或人物"),text(zh,"Bearing only. It does not teleport or calculate a safe route.","只提供方向，不传送，也不计算安全路径。"),None,Route::Pin(target)));
+            rows.push(row(text(zh,"Walk to interaction range","走近交互位置"),text(zh,"Uses a bounded collision-checked route. At arrival nothing is purchased automatically.","沿有界路径行走并检查碰撞，到达后不会自动购买。"),Some(Action::Approach{target,arrival:world_runtime::autonomy::Arrival::Inspect}),Route::None));
+            if let TargetRef::Tile(at)=target {
+                rows.push(row(text(zh,"Walk and gather one","走近并采集一次"),text(zh,"Rechecks tools, quantities and capacity on arrival.","到达后重新检查工具、资源与携重。"),Some(Action::Approach{target:TargetRef::Tile(at),arrival:world_runtime::autonomy::Arrival::Gather{item:None,quantity:1}}),Route::None));
+            }
             let in_reach=t.in_reach();
             for use_ in t.uses {
                 let (label,action,route)=match use_ {
+                    TargetUse::Workshop(_)=>(text(zh,"Rent / manage workshop","租用或管理作坊"),None,Route::Open(Panel::Atelier)),
+                    TargetUse::Production(id)=>{
+                        if game.ateliers.orders.get(&id).is_some_and(|j|j.stage.terminal()&&!j.recovered){
+                            (text(zh,"Recover remaining property","取回剩余财物"),Some(Action::ClaimProduction{id}),Route::None)
+                        }else{(text(zh,"Inspect physical production","查看真实生产"),None,Route::Open(Panel::Atelier))}
+                    },
                     TargetUse::Talk(_)=>(text(zh,"Speak / offer a gift","交谈或赠礼"),None,Route::Open(Panel::Dialogue)),
                     TargetUse::Trade(_)=>(text(zh,"View live buy / sell offers","查看实时买卖报价"),None,Route::Open(Panel::Market)),
                     TargetUse::Craft=>(text(zh,"Use the crafting menu","查看工作站配方"),None,Route::Open(Panel::Crafting)),
@@ -61,6 +71,14 @@ fn choices(game:&Game,ui:&UiState)->Vec<Choice> {
             rows.push(row(text(zh,"Toggle compact guide hints","开关简短引导提示"),text(zh,"Hints are optional; hiding them does not change world objectives.","提示可关闭，不影响世界目标。"),None,Route::GuideToggle));
         }
         Panel::Time=>{
+            if game.autonomy.approach.is_some() {
+                rows.push(row(text(zh,"Wait until arrival (10 min limit)","等待到达，最多十分钟"),text(zh,"The same world runs step by step; danger stops waiting.","同一世界逐步运行，危险会中断等待。"),None,Route::Wait(WaitFor::Approach{max_minutes:10})));
+            }
+            let production=ui.workshop.and_then(|b|game.ateliers.orders.values().rev().find(|j|j.building==b&&!j.stage.terminal()))
+                .or_else(||game.ateliers.active_for(ActorRef::Player));
+            if let Some(j)=production {
+                rows.push(row(text(zh,"Wait for delivered production (120 min limit)","等待生产实际交付，最多两小时"),text(zh,"Needs and schedules still apply. Waiting adds no free labour.","仍遵守需求和作息，等待不会增加免费工时。"),None,Route::Wait(WaitFor::Production{id:j.id,max_minutes:120})));
+            }
             let state=ui.clock.pause_reason(true).map_or_else(||text(zh,"World running","世界运行中"),|p|p.label(zh).into());
             rows.push(row(text(zh,"Time and waiting","时间与等待"),format!("{state}. {}",text(zh,"Waiting advances the normal world and pauses at its outcome. It does not put your character to sleep.","等待推进正常世界，并在停止条件触发后暂停。等待不等于让角色睡觉。")),None,Route::None));
             rows.push(row(format!("{} {}",text(zh,"Pause in menus:","菜单自动暂停："),if ui.clock.pause_in_menus{"ON"}else{"OFF"}),text(zh,"A host preference, not world state. Closing a menu does not clear a manual or safety pause.","这是宿主偏好，不是世界状态。关闭菜单不会清除手动或安全暂停。"),None,Route::MenuPause));
@@ -77,10 +95,13 @@ fn choices(game:&Game,ui:&UiState)->Vec<Choice> {
 }
 pub(crate) fn entries(game:&Game,ui:&UiState)->Vec<MenuEntry>{choices(game,ui).into_iter().map(|c|c.entry).collect()}
 pub fn select_target(game:&Game,ui:&mut UiState,target:TargetRef){
+    ui.workshop=None;ui.workshop_page=0;
     ui.focus=Some(target);ui.work_focus=None;ui.market=None;ui.speaker=None;ui.chest=None;
     if let Some(t)=game.target_details(target){ui.inspect=Some(t.at);ui.message=format!("{} | {}",t.title,t.summary);
         for use_ in t.uses{match use_{TargetUse::Talk(id)=>ui.speaker=Some(id),TargetUse::Store(id)=>ui.chest=Some(id),TargetUse::Trade(index)=>ui.market=game.economy.settlements.get(index as usize).map(|s|s.id),_=>{}}}
         if let TargetRef::Work(id)=target{ui.work_focus=Some(id);}
+        if let TargetRef::Building(id)=target{ui.workshop=Some(id);}
+        if let TargetRef::Production(id)=target{ui.workshop=game.ateliers.orders.get(&id).map(|j|j.building);}
     }else{ui.message=text(ui.chinese,"Selected target no longer exists; it was not replaced.","选中目标已不存在，没有替换为其他对象。");}
 }
 pub fn cycle_target(game:&Game,ui:&mut UiState){

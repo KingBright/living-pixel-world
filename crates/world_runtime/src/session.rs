@@ -7,16 +7,17 @@ use crate::{content::Diet, objectives::Condition, society::Intent, types::TICKS_
 pub const MAX_WAIT_MINUTES: u32 = 1440;
 pub const MAX_FRAME_TICKS: u32 = 64;
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum WaitFor { Minutes(u32), Objective { key: String, max_minutes: u32 }, Work { id: u64, max_minutes: u32 } }
+pub enum WaitFor { Minutes(u32), Objective { key: String, max_minutes: u32 }, Work { id: u64, max_minutes: u32 }, Approach { max_minutes:u32 }, Production { id:u64, max_minutes:u32 } }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WaitStop {
-    DurationElapsed, ObjectiveComplete(String), WorkComplete(u64), BudgetExpired,
+    DurationElapsed, ObjectiveComplete(String), WorkComplete(u64), ApproachComplete, ProductionComplete(u64), BudgetExpired,
     Incapacitated, Damaged, CriticalHunger, ThreatNearby, Hazard, Movement,
     WorkBlocked(String), MissingTarget, WorldReplaced, Cancelled, SimulationError(String),
 }
 impl WaitStop {
-    pub fn success(&self) -> bool { matches!(self,Self::DurationElapsed|Self::ObjectiveComplete(_)|Self::WorkComplete(_)) }
+    pub fn success(&self) -> bool { matches!(self,Self::DurationElapsed|Self::ObjectiveComplete(_)|Self::WorkComplete(_)|Self::ApproachComplete|Self::ProductionComplete(_)) }
     pub fn key(&self) -> &'static str { match self {
+        Self::ApproachComplete=>"approach_complete",Self::ProductionComplete(_)=>"production_complete",
         Self::DurationElapsed=>"duration_elapsed",Self::ObjectiveComplete(_)=>"objective_complete",Self::WorkComplete(_)=>"work_complete",
         Self::BudgetExpired=>"budget_expired",Self::Incapacitated=>"incapacitated",Self::Damaged=>"damage",Self::CriticalHunger=>"critical_hunger",
         Self::ThreatNearby=>"threat_nearby",Self::Hazard=>"hazard",Self::Movement=>"movement",Self::WorkBlocked(_)=>"work_blocked",
@@ -25,6 +26,8 @@ impl WaitStop {
     pub fn describe(&self, zh: bool) -> String {
         let tr=|en:&str,cn:&str| if zh {cn.to_owned()} else {en.to_owned()};
         match self {
+            Self::ApproachComplete=>tr("Approach completed.","已到达并处理当前交互。"),
+            Self::ProductionComplete(id)=>format!("{} #{id}",tr("Production physically delivered:","生产物品已实际交付：")),
             Self::DurationElapsed=>tr("Requested time elapsed.","已到达指定时间。"),
             Self::ObjectiveComplete(key)=>format!("{} {key}",tr("Observed objective:","已观察到目标结果：")),
             Self::WorkComplete(id)=>format!("{} #{id}",tr("Work complete:","工程完成：")),
@@ -51,6 +54,12 @@ pub struct BoundedWait {
 impl BoundedWait {
     pub fn begin(game:&Game, for_:WaitFor) -> Result<Self> {
         let minutes=match &for_ {
+            WaitFor::Approach{max_minutes}=>{
+                if game.autonomy.approach.is_none() {return Err(Error::invalid("start an approach before waiting"));} *max_minutes
+            },
+            WaitFor::Production{id,max_minutes}=>{
+                if !game.ateliers.orders.contains_key(id){return Err(Error::invalid("unknown production order"));} *max_minutes
+            },
             WaitFor::Minutes(n)=>*n,
             WaitFor::Objective{key,max_minutes}=>{
                 if !game.objectives.entries.iter().any(|o|&o.key==key){return Err(Error::invalid("unknown wait objective"));} *max_minutes
@@ -82,6 +91,20 @@ impl BoundedWait {
     fn target_stop(&self,game:&Game)->Option<WaitStop> {
         let mut work_id=None;
         match &self.for_ {
+            WaitFor::Approach{..}=>{
+                if game.autonomy.approach.is_none() {
+                    return Some(match &game.autonomy.outcome {
+                        Some(o) if o.status==crate::autonomy::ApproachStatus::Arrived=>WaitStop::ApproachComplete,
+                        Some(o)=>WaitStop::WorkBlocked(o.message.clone()),None=>WaitStop::MissingTarget,
+                    });
+                }
+            },
+            WaitFor::Production{id,..}=>{
+                let Some(j)=game.ateliers.orders.get(id) else{return Some(WaitStop::MissingTarget);};
+                if j.stage==crate::atelier::ProductionStage::Completed{return Some(WaitStop::ProductionComplete(*id));}
+                if j.stage.terminal()||j.paused{return Some(WaitStop::WorkBlocked(format!("{}: {}",j.stage.key(),j.blocked)));}
+                // Personal schedules can recover naturally. Fatal failures and pauses never masquerade as completion.
+            },
             WaitFor::Minutes(_)=>{},
             WaitFor::Objective{key,..}=>{
                 let Some(o)=game.objectives.entries.iter().find(|o|&o.key==key) else{return Some(WaitStop::MissingTarget);};

@@ -1,0 +1,120 @@
+{
+  "authoring_release": "0.8.0",
+  "runtime_version": 7,
+  "observed_utc": "2026-09-08T01:14:17.738867+00:00",
+  "rustc": null,
+  "cargo": null,
+  "rust_tests_executed": 0,
+  "commands": [
+    {
+      "command": [
+        "rustc",
+        "--version"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'rustc'"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--locked",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline"
+      ],
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED",
+      "error": "[Errno 2] No such file or directory: 'cargo'"
+    },
+    {
+      "command": [
+        "curl",
+        "--head",
+        "--location",
+        "--max-time",
+        "8",
+        "https://static.rust-lang.org/dist/channel-rust-1.85.1.toml"
+      ],
+      "started": true,
+      "exit_code": 6,
+      "status": "BLOCKED",
+      "stdout": "",
+      "stderr": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: static.rust-lang.org\n"
+    }
+  ],
+  "native_window_started": false,
+  "compiler_started": false,
+  "github_updated": false
+}

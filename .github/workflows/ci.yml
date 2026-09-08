@@ -70,6 +70,14 @@ jobs:
           set -euo pipefail
           cargo +1.85.1 run --release --locked --offline -p world_cli -- run examples/experience-wait.lpw --scenario dry-fields --size 1024 --radius 0 2>&1 | tee out/experience-wait.log
           cargo +1.85.1 run --release --locked --offline -p world_cli -- replay out/experience-wait.lpwr
+      - name: Physical workshop player, cancellation and NPC trials
+        shell: bash
+        run: |
+          set -euo pipefail
+          for example in workshop-player workshop-cancel workshop-npc; do
+            cargo +1.85.1 run --release --locked --offline -p world_cli -- run "examples/$example.lpw" --size 1024 --radius 0 2>&1 | tee "out/$example.log"
+            cargo +1.85.1 run --release --locked --offline -p world_cli -- replay "out/$example.lpwr"
+          done
       - name: Retained fine-water regression
         run: cargo +1.85.1 run --release --locked --offline -p world_headless -- check
       - name: Check formatting without rewriting the tested checkout
@@ -99,7 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           for os in macos-latest windows-latest; do
-            for name in smoke market hydrology living-systems bridge-work irrigation-work work-refund experience-queries; do
+            for name in smoke market hydrology living-systems bridge-work irrigation-work work-refund experience-queries workshop-player workshop-cancel workshop-npc; do
               cmp "evidence/core-evidence-ubuntu-latest/out/$name.lpwr" "evidence/core-evidence-$os/out/$name.lpwr"
             done
           done

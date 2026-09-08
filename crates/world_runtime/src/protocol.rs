@@ -20,6 +20,7 @@ pub fn parse(game:&Game,line:&str)->Result<Option<Request>> {
     if line.len()>16_384 {return Err(Error::invalid("command exceeds 16 KiB"));}
     let args=arguments(line)?;if args.is_empty(){return Ok(None);}
     let v:Vec<&str>=args.iter().map(String::as_str).collect();
+    if let Some(request)=crate::autonomy_protocol::parse(game,&v)? {return Ok(Some(request));}
     if let Some(request)=crate::experience_protocol::parse(game,&v)? {return Ok(Some(request));}
     if matches!(v.first().copied(),Some("offer")) {crate::interaction_protocol::offer_action(game,&args)?;return Ok(Some(Request::Query(args)));}
     if v.as_slice()==["goals"] {return Ok(Some(Request::Query(args)));}
@@ -101,8 +102,9 @@ pub fn status(game:&Game)->String {
         game.tick,game.day(),game.minute()%1440,quote(&format!("{}",game.season())),p.x,p.y,game.player.hp,game.player.stamina,game.player.hunger,game.player.coins,
         game.society.people.iter().filter(|p|p.hp>0).count(),game.ecology.population(),game.stream.active.chunks().len(),game.atlas.total_water(),game.water.residual(game.atlas.total_water()),i128::from(game.coin_total())-i128::from(game.initial_coins),game.checksum())
 }
-pub fn structured(name:&str)->bool {crate::experience_protocol::structured(name)||crate::work_protocol::structured(name)||crate::interaction_protocol::structured(name)}
+pub fn structured(name:&str)->bool {crate::autonomy_protocol::structured(name)||crate::experience_protocol::structured(name)||crate::work_protocol::structured(name)||crate::interaction_protocol::structured(name)}
 pub fn query(game:&Game,args:&[String])->Result<String> {
+    if args.first().is_some_and(|n|crate::autonomy_protocol::structured(n)) {return crate::autonomy_protocol::query(game,args);}
     if args.first().is_some_and(|n|crate::experience_protocol::structured(n)) {return crate::experience_protocol::query(game,args);}
     if args.first().is_some_and(|n|crate::interaction_protocol::structured(n)) {return crate::interaction_protocol::query_json(game,args);}
     if args.first().is_some_and(|n|crate::work_protocol::structured(n)) {return crate::work_protocol::query_json(game,args);}

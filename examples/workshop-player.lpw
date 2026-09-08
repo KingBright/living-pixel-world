@@ -1,0 +1,22 @@
+# Ordinary seeded world, not a scenario that gifts resources or overrides weather.
+# A failed safe wait is a failed natural trial, not an instruction to add stock.
+status
+workshops
+buy 0 log 2
+approach building:10008
+wait-approach-safe 15
+workshop rent 10008 1
+equip axe
+workshop tool 10008 install
+workshop deposit 10008 log 2
+production-offer 10008 saw_planks 2 player
+production start 10008 saw_planks 2 player
+production latest
+wait-production-safe latest 120
+production latest
+workshop 10008
+production claim latest
+workshop collect 10008 plank 6
+verify
+save out/workshop-player
+record out/workshop-player.lpwr

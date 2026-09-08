@@ -42,7 +42,7 @@ fn config()->Result<Config> {
             "--scenario"=>c.scenario=Some(args.next().ok_or_else(||Error::invalid("missing scenario name or TSV path"))?),
             "--save"=>c.save=PathBuf::from(args.next().ok_or_else(||Error::invalid("missing save path"))?),
             "--load"=>c.load=Some(PathBuf::from(args.next().ok_or_else(||Error::invalid("missing load path"))?)),
-            "--help"=>{println!("world_client [--new --seed 42 --size 8000 --radius 1 --sandbox] [--save saves/valley] [--load SAVE_BASE] [--scale2] [--font LOCAL_CJK_FONT | --english] [--smoke NEW_OUTPUT_DIR] [--live-menus] [--no-guide] [--scenario river-crossing|dry-fields|FILE.tsv]\nExisting save slots are loaded automatically. --new requires an unused save path. F1 opens the field guide; Q selects; E opens target actions; Y controls time. Menus pause by default.");std::process::exit(0);}
+            "--help"=>{println!("world_client [--new --seed 42 --size 8000 --radius 1 --sandbox] [--save saves/valley] [--load SAVE_BASE] [--scale2] [--font LOCAL_CJK_FONT | --english] [--smoke NEW_OUTPUT_DIR] [--live-menus] [--no-guide] [--scenario river-crossing|dry-fields|FILE.tsv]\nExisting save slots are loaded automatically. --new requires an unused save path. F1 opens the field guide; Q selects; E opens target actions; Y controls time; F2 approaches; Z opens the selected workshop; Tab switches its pages. Menus pause by default.");std::process::exit(0);}
             _=>return Err(Error::invalid(format!("unknown option {arg}"))),
         }
     }
@@ -55,7 +55,15 @@ fn slot_exists(base:&Path)->bool {let mut p=base.as_os_str().to_os_string();p.pu
 fn apply(game:&mut Game,ui:&mut UiState,action:Action) {
     ui.clock.cancel_wait();
     if let Some(p)=game.interaction_preview(action) {if !p.allowed(){ui.message=p.detail(game,ui.chinese);return;}}
-    ui.message=match game.command(action) {Ok(s)=>s,Err(e)=>format!("Cannot: {e}")};
+    ui.message=match game.command(action) {
+        Ok(s)=>{
+            if matches!(action,Action::Approach{..}|Action::StartProduction{..}|Action::PauseProduction{paused:false,..}|Action::CancelProduction{..}) {
+                ui.panel=Panel::None;ui.selection=0;
+            }
+            if matches!(action,Action::Approach{..}) {ui.route_notice=None;}
+            s
+        },Err(e)=>format!("Cannot: {e}")
+    };
 }
 fn panel(ui:&mut UiState,target:Panel) {ui.panel=if ui.panel==target {Panel::None}else{target};ui.selection=0;}
 fn interact(game:&mut Game,ui:&mut UiState) {
@@ -81,10 +89,19 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
         Key::T=>{ui.market=None;panel(ui,Panel::Market);},
         Key::J=>panel(ui,Panel::Journal),Key::M=>panel(ui,Panel::Map),Key::H=>panel(ui,Panel::Help),
         Key::F1=>panel(ui,Panel::Guide),Key::Y=>panel(ui,Panel::Time),
+        Key::Z=>panel(ui,Panel::Atelier),
+        Key::F2=>{if let Some(target)=ui.focus {apply(game,ui,Action::Approach{target,arrival:world_runtime::autonomy::Arrival::Inspect});}
+            else{ui.message="Select a target with Q or the mouse before using F2.".into();}},
         Key::V=>{ui.work_focus=None;panel(ui,Panel::Work);},
         Key::O=>panel(ui,Panel::Council),Key::U=>panel(ui,Panel::Use),Key::K=>panel(ui,Panel::Gardening),
         Key::L=>{let at=ui.inspect.unwrap_or(game.player.position.tile());apply(game,ui,Action::Survey{at});},
         Key::Escape=>{
+            if ui.panel==Panel::None {
+                if game.autonomy.approach.is_some(){game.command(Action::StopApproach)?;}
+                if let Some(id)=game.ateliers.active_for(world_runtime::activity::ActorRef::Player).map(|j|j.id){
+                    game.command(Action::PauseProduction{id,paused:true})?;
+                }
+            }
             if ui.clock.wait.is_some(){ui.clock.cancel_wait();ui.clock.manual_pause=true;}
             ui.panel=Panel::None;ui.build=None;
         },
@@ -97,7 +114,10 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
         Key::Equal=>ui.clock.speed=(ui.clock.speed*2).min(16),Key::Minus=>ui.clock.speed=(ui.clock.speed/2).max(1),
         Key::Up=>ui.selection=ui.selection.saturating_sub(1),
         Key::Down=>{let len=world_view::menu_entries(game,ui).len();ui.selection=(ui.selection+1).min(len.saturating_sub(1));},
-        Key::Tab=>{if matches!(ui.panel,Panel::Market|Panel::Storage){ui.selling=!ui.selling;ui.selection=0;}},
+        Key::Tab=>{
+            if matches!(ui.panel,Panel::Market|Panel::Storage){ui.selling=!ui.selling;ui.selection=0;}
+            if ui.panel==Panel::Atelier{ui.workshop_page=(ui.workshop_page+1)%3;ui.selection=0;}
+        },
         Key::Enter=>{if game.player.hp==0{apply(game,ui,Action::Respawn);}else{activate(game,ui)?;}},
         Key::Backspace=>{
             if ui.panel==Panel::Journal {
@@ -195,6 +215,9 @@ fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
         if let Err(error)=ui.clock.advance_frame(&mut game,budget){
             ui.clock.manual_pause=true;ui.clock.cancel_wait();ui.message=format!("Simulation stopped: {error}");
         }
+        if let Some(outcome)=&game.autonomy.outcome {if ui.route_notice!=Some(outcome.tick){
+            ui.message=outcome.message.clone();ui.route_notice=Some(outcome.tick);
+        }}
         if was_waiting&&ui.clock.wait.is_none(){if let Some((_,stop))=&ui.clock.last_wait{ui.message=stop.describe(ui.chinese);}}
         for o in &game.objectives.entries{
             if o.completed_tick.is_some()&&goal_notices.insert(o.key.clone()){

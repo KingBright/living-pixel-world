@@ -1,6 +1,11 @@
 //! Living Pixel World: authoritative, renderer-independent, Rust-only game runtime.
 #![forbid(unsafe_code)]
 pub mod actions;
+pub mod locomotion;
+pub mod autonomy;
+pub mod atelier;
+pub mod autonomy_protocol;
+mod atelier_runtime;
 pub mod activity;
 pub mod targets;
 pub mod session;
