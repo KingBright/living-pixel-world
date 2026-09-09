@@ -4,13 +4,13 @@ use crate::{Action, Game, Pos, Error, types::*, work::{BlockCode, WorkSpec}};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReasonCode {
-    InvalidTarget, OutOfReach, InvalidQuantity, Cooldown, Exhausted, RequiredTool,
+    Agreement, InvalidTarget, OutOfReach, InvalidQuantity, Cooldown, Exhausted, RequiredTool,
     Depleted, Protected, Capacity, PlayerFunds, MarketFunds, MissingMaterial,
     Busy, AlreadyDone, Unsafe, Budget, Incapacitated,
 }
 impl ReasonCode {
     pub fn key(self) -> &'static str { match self {
-        Self::InvalidTarget=>"invalid_target", Self::OutOfReach=>"out_of_reach",
+        Self::Agreement=>"agreement_conditions",Self::InvalidTarget=>"invalid_target", Self::OutOfReach=>"out_of_reach",
         Self::InvalidQuantity=>"invalid_quantity", Self::Cooldown=>"cooldown", Self::Exhausted=>"exhausted",
         Self::RequiredTool=>"required_tool", Self::Depleted=>"depleted", Self::Protected=>"protected",
         Self::Capacity=>"capacity", Self::PlayerFunds=>"player_funds", Self::MarketFunds=>"market_funds",
@@ -18,7 +18,7 @@ impl ReasonCode {
         Self::Unsafe=>"unsafe", Self::Budget=>"budget", Self::Incapacitated=>"incapacitated",
     }}
     pub fn chinese(self) -> &'static str { match self {
-        Self::InvalidTarget=>"目标不存在或不适用", Self::OutOfReach=>"距离过远，请靠近目标",
+        Self::Agreement=>"契约条件未满足",Self::InvalidTarget=>"目标不存在或不适用", Self::OutOfReach=>"距离过远，请靠近目标",
         Self::InvalidQuantity=>"数量超出允许范围", Self::Cooldown=>"操作冷却中，请稍后再试",
         Self::Exhausted=>"体力不足", Self::RequiredTool=>"需要装备对应工具",
         Self::Depleted=>"资源或库存不足", Self::Protected=>"当地政策禁止这项操作",
@@ -37,6 +37,7 @@ impl RuleIssue {
     pub fn new(code: ReasonCode, message: impl Into<String>) -> Self { Self {code, message:message.into(), item:None, missing:0} }
     pub fn shortfall(mut self, item: Option<ItemId>, missing: u64) -> Self { self.item=item; self.missing=missing; self }
     pub fn describe(&self, chinese: bool) -> String {
+        if chinese&&self.code==ReasonCode::Agreement {return format!("{}：{}",self.code.chinese(),self.message);}
         let message=if chinese {self.code.chinese()} else {&self.message};
         if self.missing>0 {format!("{message} ({}{})", if chinese {"缺少 "}else{"missing "}, self.missing)} else {message.into()}
     }
@@ -76,6 +77,12 @@ pub(crate) struct GatherPlan { pub cell:usize, pub item:ItemId, pub count:u32, p
 impl Game {
     /// Returns None only for families not yet migrated. Never probes by cloning or mutating Game.
     pub fn interaction_preview(&self,action:Action)->Option<InteractionPreview> {
+        if let Some(mut p)=self.contract_offer(action) {
+            if self.actions.len()>=crate::game::MAX_ACTIONS||self.next_sequence==u64::MAX||self.next_id>u64::MAX-1_000_000||self.work.next_receipt>u64::MAX-1024 {
+                p.issues.push(RuleIssue::new(ReasonCode::Budget,"checkpoint or identity budget exhausted"));
+            }
+            return Some(p);
+        }
         let mut p=InteractionPreview {observed_tick:self.tick,observed_sequence:self.next_sequence,action,title:String::new(),at:self.player.position.tile(),
             consumes:Inventory::default(),receives:Inventory::default(),coins_paid:0,coins_received:0,labor_ticks:0,issues:Vec::new()};
         let work=match action {

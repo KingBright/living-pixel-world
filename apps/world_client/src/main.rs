@@ -88,6 +88,7 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
         Key::I=>panel(ui,Panel::Inventory),Key::C=>panel(ui,Panel::Crafting),
         Key::T=>{ui.market=None;panel(ui,Panel::Market);},
         Key::J=>panel(ui,Panel::Journal),Key::M=>panel(ui,Panel::Map),Key::H=>panel(ui,Panel::Help),
+        Key::F3=>{ui.order_focus=None;ui.cancel_order_confirm=None;panel(ui,Panel::Orders);},
         Key::F1=>panel(ui,Panel::Guide),Key::Y=>panel(ui,Panel::Time),
         Key::Z=>panel(ui,Panel::Atelier),
         Key::F2=>{if let Some(target)=ui.focus {apply(game,ui,Action::Approach{target,arrival:world_runtime::autonomy::Arrival::Inspect});}
@@ -121,7 +122,7 @@ fn key(game:&mut Game,ui:&mut UiState,key:Key,save:&Path,recording:&mut Recordin
         Key::Enter=>{if game.player.hp==0{apply(game,ui,Action::Respawn);}else{activate(game,ui)?;}},
         Key::Backspace=>{
             if ui.panel==Panel::Journal {
-                if let Some(Action::Claim{contract})=world_view::menu_entries(game,ui).get(ui.selection).and_then(|e|e.action){apply(game,ui,Action::Abandon{contract});}
+                if let Some(Action::Claim{contract})=world_view::menu_entries(game,ui).get(ui.selection).and_then(|e|e.action){ui.order_focus=Some(contract);ui.cancel_order_confirm=None;ui.panel=Panel::Orders;ui.selection=0;}
             }else if !game.player.crafting.is_empty(){apply(game,ui,Action::CancelCraft{slot:0});}
         },
         Key::F5=>{saver.request(save.to_path_buf(),game)?;ui.message="Snapshot captured. Disk write pending; not yet confirmed saved.".into();},
@@ -166,7 +167,7 @@ fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
     if loading{ui.reset_for_loaded_world();ui.message="Loaded world paused. P resumes; waits are not resumed automatically.".into();}
     else if !cfg.no_guide{ui.panel=Panel::Guide;ui.message=if ui.chinese{"Esc 关闭手册；WASD 移动，Q 选对象，E 查看操作。"}else{"Esc closes the guide. WASD moves, Q selects, E shows actions."}.into();}
     ui.sync_time();
-    let mut window=Window::new("Living Pixel World | Source candidate 0.7",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
+    let mut window=Window::new("Living Pixel World | Source candidate 0.9",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..WindowOptions::default()})?;
     window.set_target_fps(60);
     let mut previous=Instant::now();let mut left_was_down=false;let mut right_was_down=false;let mut autosave_tick=game.tick;
     let mut goal_notices:std::collections::BTreeSet<String>=game.objectives.entries.iter().filter(|o|o.completed_tick.is_some()).map(|o|o.key.clone()).collect();

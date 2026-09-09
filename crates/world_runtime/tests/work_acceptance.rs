@@ -36,7 +36,7 @@ fn preview_is_read_only_and_reports_typed_material_shortfalls() {
     let plank=item(&g,"plank");let stock=g.player.inventory.count(plank);
     g.player.inventory.remove(plank,stock).unwrap();
     let before=g.checksum();let seq=g.next_sequence;
-    let spec=g.scenario.as_ref().unwrap().objective;
+    let spec=g.scenario.as_ref().unwrap().objective.unwrap();
     let p=g.work_preview(spec);
     assert!(!p.allowed());
     assert!(p.issues.iter().any(|i|i.code==BlockCode::MissingMaterial&&i.item==Some(plank)&&i.missing==4));
@@ -46,7 +46,7 @@ fn preview_is_read_only_and_reports_typed_material_shortfalls() {
 }
 #[test]
 fn a_successful_preview_cannot_authorize_a_stale_inventory() {
-    let mut g=fixture("river-crossing");let spec=g.scenario.as_ref().unwrap().objective;
+    let mut g=fixture("river-crossing");let spec=g.scenario.as_ref().unwrap().objective.unwrap();
     assert!(g.work_preview(spec).allowed());
     let rope=item(&g,"rope");let count=g.player.inventory.count(rope);
     g.player.inventory.remove(rope,count).unwrap();let expected=g.checksum();
@@ -185,8 +185,8 @@ fn scenario_supplies_are_removed_from_the_named_supplier() {
 fn custom_data_can_reuse_construction_without_adding_a_scenario_system() {
     let source="schema\t1\nkey\tcommunity-farm\ntitle\tCommunity Farm\nfocus\ttown\t0\nobjective\tfarm\n";
     let g=ScenarioDefinition::parse(source).unwrap().instantiate(settings(),world_runtime::content::Catalog::builtin().unwrap()).unwrap();
-    assert!(matches!(g.scenario.as_ref().unwrap().objective,WorkSpec::Construct{kind:BuildKind::Farm,..}));
-    assert!(g.work_preview(g.scenario.as_ref().unwrap().objective).allowed());
+    assert!(matches!(g.scenario.as_ref().unwrap().objective.unwrap(),WorkSpec::Construct{kind:BuildKind::Farm,..}));
+    assert!(g.work_preview(g.scenario.as_ref().unwrap().objective.unwrap()).allowed());
 }
 #[test]
 fn extreme_coordinates_return_a_denial_instead_of_overflowing() {

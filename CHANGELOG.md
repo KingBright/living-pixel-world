@@ -1,3 +1,13 @@
+# 0.9.0 source candidate
+
+Extended existing QuestBook with persisted demand observations, funded fixed-quote quantity commitments, atomic instalment settlement, partial cancellation/expiry, one evidence-gated extension, institutional buyer continuity and NPC cooperation records. Added dated local market notes and read-only bilingual lifecycle cards, F3 agreement UI, matching CLI, two procurement configurations and three real-operation scenario scripts. Old production/construction remain the executors; no new reward source, crate or external dependency.
+
+Runtime/save 8 explicitly decodes full v6/v7 contract and scenario layouts; no invented old dates/awards, original files untouched, unused destination required, v7 active atelier/approach preserved. Synthetic old-layout tests are not actual old-runtime compatibility evidence.
+
+All Rust execution remains blocked by missing tooling in the authoring environment. Source-only checks and archive recovery do not prove compilation or gameplay. This iteration creates a local main commit only and defers GitHub publication. Detailed counts and checks are in the current status/evidence files.
+
+---
+
 # 0.8.0 source candidate
 
 Added bounded shared approach locomotion, explicit arrival operations, persistent rental work positions and input/output/tool ownership. Player and hired NPC production orders reserve actual source stock, carry it to the work position, process complete batches, return worn tools and physically deliver products. Cancellation returns unused inputs separately from completed products. Injury, needs, expiry and death preserve recoverable property and earned/unearned wage ownership. Existing ordinary-town production is not claimed to be fully physical.

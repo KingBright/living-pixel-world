@@ -69,6 +69,8 @@ impl Game {
                 }
                 Condition::Contract{id}=>{
                     cue.stage=GuideStage::Contract;
+                    if let Some(card)=self.local_story(id,chinese) {cue.observations.push(card.body);}
+                    cue.observations.push(if chinese{"F3 查看分批交付、缩减接单量与延期条件。"}else{"F3 shows partial deliveries, smaller commitments and extension conditions."}.into());
                     if let Some(q)=self.quests.contracts.iter().find(|q|q.id==id){cue.anchor=self.economy.settlements.get(q.town).map(|s|TargetRef::Market(s.id));}
                 }
             }

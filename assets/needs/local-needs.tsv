@@ -1,0 +1,4 @@
+# key\tkind\titem\tbase\tper_person_permille\tmax_order\tduration_minutes\tpremium_permille\ttitle\ttitle_zh
+bread-supply	provision	bread	6	400	12	2880	1300	Bread for the community	社区的面包补给
+fuel-supply	provision	firewood	6	400	12	2880	1400	Fuel for local households	居民的燃料订单
+board-supply	material	plank	8	200	8	4320	1300	Boards for local repairs	日常修缮的木板

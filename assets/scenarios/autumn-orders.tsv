@@ -1,0 +1,9 @@
+schema	1
+key	autumn-orders
+title	The First Autumn Orders
+briefing	Autumn begins with a local fuel shortage. F3 opens agreements and their consequences. Accept all or fewer units; buy elsewhere, produce, or hire. Unaccepted notices impose no obligation. This calendar date is an initial condition, not simulated past history.
+start_day	85
+focus	town	0
+objective	none
+stock_move	0	1	firewood	16
+goal	fuel	procurement	0	firewood	Resolve your first fuel agreement

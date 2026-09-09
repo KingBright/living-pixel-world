@@ -1,0 +1,8 @@
+schema	1
+key	repair-orders
+title	Boards for Local Repairs
+briefing	The same contract and delivery rules now serve a construction-material shortage. F3 opens current notices. Goods can be purchased, produced or supplied by hired production; no materials or rent are gifted.
+focus	town	0
+objective	none
+stock_move	0	2	plank	16
+goal	boards	procurement	0	plank	Resolve your first material agreement

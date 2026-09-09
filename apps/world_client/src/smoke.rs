@@ -70,11 +70,16 @@ pub(super) fn run(cfg:&Config,dir:&Path)->std::result::Result<(),Box<dyn std::er
     ensure(game.autonomy.outcome.as_ref().is_some_and(|o|o.status==world_runtime::autonomy::ApproachStatus::Arrived),"approach did not arrive")?;
     ensure(game.player.coins==coins&&game.player.inventory==bag,"inspection spent money or material")?;
     present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("09-approach.bmp"))?;
+    let before_orders=game.checksum();
+    key(&mut game,&mut ui,Key::F3,&save,&mut recording,&mut saver)?;
+    ensure(ui.panel==Panel::Orders,"F3 did not open the agreement board")?;
+    present(&mut window,&game,&ui,&mut frame)?;frame.write_bmp(dir.join("10-agreements.bmp"))?;
+    ensure(game.checksum()==before_orders,"reading local agreements changed authority")?;
     game.validate()?;
     // F9 starts a new segment. Advance and capture it explicitly to check normal replay integration.
     game.advance(3)?;let tape=ReplayTape::capture(recording.base.clone(),recording.sequence,&game)?;
     let replay=tape.play(storage::ReplayBudget::default())?;ensure(replay.checksum()==game.checksum(),"native replay diverged")?;
     tape.write(&dir.join("smoke.lpwr"))?;
-    fs::write(dir.join("report.json"),format!("{{\"passed\":true,\"native_window\":true,\"synthetic_host_input\":true,\"physical_keyboard_tested\":false,\"visual_quality_approved\":false,\"chinese_font_loaded\":{},\"workshop_panel\":true,\"approach_action\":true,\"production_lifecycle_native_tested\":false,\"target_selection\":true,\"guide_panel\":true,\"menu_pause\":true,\"time_panel\":true,\"movement\":true,\"menu_submit\":true,\"pause_and_step\":true,\"save_load\":true,\"replay\":true,\"checksum\":\"{:016x}\"}}",ui.chinese,game.checksum()))?;
+    fs::write(dir.join("report.json"),format!("{{\"passed\":true,\"native_window\":true,\"synthetic_host_input\":true,\"physical_keyboard_tested\":false,\"visual_quality_approved\":false,\"chinese_font_loaded\":{},\"agreement_panel\":true,\"contract_settlement_native_tested\":false,\"workshop_panel\":true,\"approach_action\":true,\"production_lifecycle_native_tested\":false,\"target_selection\":true,\"guide_panel\":true,\"menu_pause\":true,\"time_panel\":true,\"movement\":true,\"menu_submit\":true,\"pause_and_step\":true,\"save_load\":true,\"replay\":true,\"checksum\":\"{:016x}\"}}",ui.chinese,game.checksum()))?;
     println!("Native smoke completed: {}",dir.display());Ok(())
 }

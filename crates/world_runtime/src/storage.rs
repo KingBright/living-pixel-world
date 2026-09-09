@@ -223,38 +223,43 @@ impl Drop for AsyncSaver {
 
 /// Explicit conversion of the complete v6 schema. Replays require the original runtime.
 /// This keeps the original files untouched and starts a new command-recording segment.
-pub fn migrate_v6_snapshot(bytes:&[u8])->Result<Game> {
+pub fn migrate_v6_snapshot(bytes:&[u8])->Result<Game> {migrate_old_snapshot(bytes,6)}
+pub fn migrate_v7_snapshot(bytes:&[u8])->Result<Game> {migrate_old_snapshot(bytes,7)}
+fn migrate_old_snapshot(bytes:&[u8],version:u32)->Result<Game> {
     let mut r=Reader::new(bytes)?;
-    if r.take(8)?!=SNAPSHOT_MAGIC || u32::decode(&mut r)?!=6 {
-        return Err(Error::invalid("migration accepts only an original runtime-6 snapshot"));
+    if r.take(8)?!=SNAPSHOT_MAGIC||u32::decode(&mut r)?!=version {
+        return Err(Error::invalid("migration input does not match the explicitly selected legacy schema"));
     }
-    let mut game=Game::decode_v6(&mut r)?;r.finish()?;
+    let mut game=match version {6=>Game::decode_v6(&mut r)?,7=>Game::decode_v7(&mut r)?,_=>return Err(Error::invalid("unsupported migration source"))};
+    r.finish()?;
     for event in &game.actions {
         let mut encoded=Vec::new();event.action.encode(&mut encoded);
-        if encoded.first().is_none_or(|tag|*tag>48){return Err(Error::invalid("legacy snapshot contains a post-v6 command"));}
+        let max_tag=if version==6{48}else{58};
+        if encoded.first().is_none_or(|tag|*tag>max_tag)||matches!(event.action,crate::Action::Talk{topic:crate::civic::Topic::Promises,..}) {
+            return Err(Error::invalid("legacy snapshot contains a newer command"));
+        }
     }
-    game.validate()?;
-    game.actions.clear();
-    game.validate()?;
-    Ok(game)
+    game.validate()?;game.actions.clear();game.validate()?;Ok(game)
 }
 #[derive(Debug)]
 pub struct MigrationReport {pub source:PathBuf,pub source_generation:u64,pub recovered:bool,pub new_generation:u64}
 
-pub fn migrate_v6_save(source:&Path,destination:&Path)->Result<MigrationReport> {
+pub fn migrate_v6_save(source:&Path,destination:&Path)->Result<MigrationReport> {migrate_old_save(source,destination,6)}
+pub fn migrate_v7_save(source:&Path,destination:&Path)->Result<MigrationReport> {migrate_old_save(source,destination,7)}
+fn migrate_old_save(source:&Path,destination:&Path,version:u32)->Result<MigrationReport> {
     if source==destination{return Err(Error::invalid("migration needs a different destination path"));}
     let mut valid=Vec::new();let mut invalid=0;
     for path in slots(source) {
         if !path.exists(){continue;}
         let parsed=(||{
             let bytes=read_bounded(&path)?;
-            let (generation,payload)=unpack_version(&bytes,SAVE_MAGIC,6)?;
-            Ok::<_,Error>((generation,migrate_v6_snapshot(payload)?))
+            let (generation,payload)=unpack_version(&bytes,SAVE_MAGIC,version)?;
+            Ok::<_,Error>((generation,migrate_old_snapshot(payload,version)?))
         })();
         match parsed {Ok((generation,game))=>valid.push((generation,game,path)),Err(_)=>invalid+=1}
     }
     valid.sort_by_key(|(generation,_,_)|*generation);
-    let Some((generation,game,path))=valid.pop()else{return Err(Error::invalid("no valid runtime-6 save generation to migrate"));};
+    let Some((generation,game,path))=valid.pop()else{return Err(Error::invalid("no valid selected-version save generation to migrate"));};
     let payload=snapshot_bytes(&game)?;
     let _lock=WriterLock::acquire(destination)?;
     let names=slots(destination);

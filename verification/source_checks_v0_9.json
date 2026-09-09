@@ -1,0 +1,1286 @@
+{
+  "date_utc": "2026-09-09T00:15:26.441024+00:00",
+  "baseline_commit": "2812ae87e1c01fe4aed64dab936e0b09a784b43f",
+  "kind": "source_file_checks_only",
+  "passed_source_checks": true,
+  "counts": {
+    "rust_files": 83,
+    "rust_lines": 13022,
+    "test_declarations": 314,
+    "baseline_test_declarations": 260,
+    "executed_rust_tests": 0,
+    "added_test_declarations": 54
+  },
+  "checks": {
+    "lexical_delimiters": {
+      "files": 83,
+      "errors": [],
+      "note": "Pygments lexer only, not Rust parser/borrow checker or executable evidence",
+      "lexer_error_tokens": []
+    },
+    "toml_and_local_paths": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "apps/world_client/Cargo.toml",
+      "crates/hydrology/Cargo.toml",
+      "crates/sim_core/Cargo.toml",
+      "crates/simulation/Cargo.toml",
+      "crates/world_cli/Cargo.toml",
+      "crates/world_headless/Cargo.toml",
+      "crates/world_model/Cargo.toml",
+      "crates/world_runtime/Cargo.toml",
+      "crates/world_view/Cargo.toml",
+      "crates/worldgen/Cargo.toml",
+      "rust-toolchain.toml",
+      "rustfmt.toml"
+    ],
+    "yaml_parsed": true,
+    "module_and_include_references": 78,
+    "macro_named_field_orders": [
+      {
+        "file": "crates/world_runtime/src/actions.rs",
+        "type": "RecordedAction",
+        "serialized_fields": [
+          "tick",
+          "sequence",
+          "action"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/atelier.rs",
+        "type": "Workshop",
+        "serialized_fields": [
+          "building",
+          "last_known_door",
+          "paid_until_minute",
+          "input",
+          "output",
+          "tool"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/atelier.rs",
+        "type": "ProductionOrder",
+        "serialized_fields": [
+          "id",
+          "building",
+          "recipe",
+          "batches",
+          "worker",
+          "stage",
+          "paused",
+          "reserved",
+          "cargo_in",
+          "cargo_out",
+          "tool",
+          "completed_batches",
+          "labor_ticks",
+          "wage_escrow",
+          "wages_paid",
+          "cargo_at",
+          "route",
+          "retry_at",
+          "path_failures",
+          "observed_hp",
+          "blocked",
+          "started_tick",
+          "ended_tick",
+          "recovered"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/atelier.rs",
+        "type": "AtelierBook",
+        "serialized_fields": [
+          "workshops",
+          "orders"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/autonomy.rs",
+        "type": "ApproachOrder",
+        "serialized_fields": [
+          "target",
+          "arrival",
+          "route",
+          "started_tick",
+          "deadline",
+          "observed_hp",
+          "repaths",
+          "next_repath",
+          "needs_repath"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/autonomy.rs",
+        "type": "ApproachOutcome",
+        "serialized_fields": [
+          "target",
+          "tick",
+          "status",
+          "message"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/autonomy.rs",
+        "type": "Autonomy",
+        "serialized_fields": [
+          "approach",
+          "outcome"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/civic.rs",
+        "type": "Council",
+        "serialized_fields": [
+          "citizenship",
+          "player_faction",
+          "standing",
+          "ballot",
+          "term",
+          "public_relief",
+          "forest_protection",
+          "last_results",
+          "nominees",
+          "relief_units",
+          "donated_coins",
+          "last_daily"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "Item",
+        "serialized_fields": [
+          "key",
+          "name",
+          "mass_g",
+          "base_price",
+          "nutrition",
+          "perish_days",
+          "durability",
+          "group"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "Recipe",
+        "serialized_fields": [
+          "key",
+          "name",
+          "station",
+          "minutes",
+          "inputs",
+          "outputs"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "PlantDef",
+        "serialized_fields": [
+          "key",
+          "name",
+          "habitats",
+          "min_temp",
+          "max_temp",
+          "moisture",
+          "growth_g_day",
+          "fire_resistance",
+          "harvest",
+          "mature_g",
+          "form"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "AnimalDef",
+        "serialized_fields": [
+          "key",
+          "name",
+          "habitats",
+          "diet",
+          "mass_g",
+          "food_g_day",
+          "birth_permille",
+          "hp",
+          "fear",
+          "product"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "AnchorDef",
+        "serialized_fields": [
+          "key",
+          "title",
+          "objective",
+          "item",
+          "quantity",
+          "prerequisite",
+          "reward",
+          "description"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/content.rs",
+        "type": "Catalog",
+        "serialized_fields": [
+          "items",
+          "recipes",
+          "plants",
+          "animals",
+          "anchors",
+          "fingerprint"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "type": "EcologyLedger",
+        "serialized_fields": [
+          "primary_growth_g",
+          "sown_g",
+          "grazed_g",
+          "predation_g",
+          "respired_g",
+          "carcass_g",
+          "birth_mass_g",
+          "fire_loss_g",
+          "detoxified_g"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "type": "Herd",
+        "serialized_fields": [
+          "id",
+          "species",
+          "cell",
+          "members",
+          "next_serial",
+          "reserve_g",
+          "birth_credit",
+          "disease",
+          "injuries",
+          "product_day",
+          "product_used_g"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "type": "Animal",
+        "serialized_fields": [
+          "id",
+          "herd",
+          "position",
+          "hp",
+          "frightened_until",
+          "attack_ready",
+          "direction"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/ecology.rs",
+        "type": "Ecology",
+        "serialized_fields": [
+          "herds",
+          "active",
+          "ledger"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Building",
+        "serialized_fields": [
+          "id",
+          "settlement",
+          "kind",
+          "origin",
+          "width",
+          "height",
+          "door",
+          "station",
+          "condition"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "ProductionJob",
+        "serialized_fields": [
+          "recipe",
+          "batches",
+          "due_minute",
+          "reserved"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Settlement",
+        "serialized_fields": [
+          "id",
+          "name",
+          "center",
+          "cell",
+          "tier",
+          "treasury",
+          "inventory",
+          "prices",
+          "jobs",
+          "population",
+          "prosperity",
+          "unrest",
+          "workers_active",
+          "stations",
+          "recipes",
+          "histories"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Road",
+        "serialized_fields": [
+          "id",
+          "from",
+          "to",
+          "cells",
+          "bridge_cell",
+          "condition",
+          "length_m"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Caravan",
+        "serialized_fields": [
+          "id",
+          "road",
+          "from",
+          "to",
+          "item",
+          "quantity",
+          "escrow",
+          "remaining_minutes",
+          "waiting"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "DeliveryReceipt",
+        "serialized_fields": [
+          "sequence",
+          "caravan",
+          "minute",
+          "road_id",
+          "from",
+          "to",
+          "item",
+          "quantity",
+          "payment"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Polity",
+        "serialized_fields": [
+          "name",
+          "leader",
+          "tax_permille",
+          "legitimacy",
+          "election_day"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/economy.rs",
+        "type": "Economy",
+        "serialized_fields": [
+          "settlements",
+          "buildings",
+          "roads",
+          "caravans",
+          "polity",
+          "next_caravan",
+          "ledger",
+          "deliveries",
+          "next_delivery"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Settings",
+        "serialized_fields": [
+          "seed",
+          "size_m",
+          "active_radius",
+          "sandbox"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Equipment",
+        "serialized_fields": [
+          "item",
+          "durability"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Player",
+        "serialized_fields": [
+          "position",
+          "dx",
+          "dy",
+          "facing",
+          "hp",
+          "stamina",
+          "hunger",
+          "coins",
+          "inventory",
+          "equipment",
+          "spare_equipment",
+          "crafting",
+          "sleeping",
+          "attack_ready",
+          "swing_tick",
+          "dodge_until",
+          "invulnerable_until",
+          "gather_ready",
+          "wanted",
+          "reputation",
+          "defeated",
+          "visited",
+          "deaths",
+          "surveys",
+          "light_until"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Structure",
+        "serialized_fields": [
+          "id",
+          "kind",
+          "at",
+          "health",
+          "open",
+          "footprint",
+          "inventory"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "GroundLoot",
+        "serialized_fields": [
+          "id",
+          "at",
+          "inventory",
+          "owner"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Projectile",
+        "serialized_fields": [
+          "id",
+          "position",
+          "vx",
+          "vy",
+          "damage",
+          "expires"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "WorldEvent",
+        "serialized_fields": [
+          "id",
+          "tick",
+          "at",
+          "kind",
+          "text"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/game.rs",
+        "type": "Game",
+        "serialized_fields": [
+          "objectives",
+          "work",
+          "waterworks",
+          "scenario",
+          "settings",
+          "tick",
+          "catalog",
+          "atlas",
+          "stream",
+          "weather",
+          "ecology",
+          "economy",
+          "society",
+          "quests",
+          "player",
+          "council",
+          "structures",
+          "loot",
+          "projectiles",
+          "water",
+          "initial_coins",
+          "next_id",
+          "events",
+          "actions",
+          "next_sequence",
+          "autonomy",
+          "ateliers"
+        ],
+        "matches_declaration_order": false,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/geology.rs",
+        "type": "Deposit",
+        "serialized_fields": [
+          "mineral",
+          "initial_g",
+          "remaining_g",
+          "extracted_g"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/geology.rs",
+        "type": "Strata",
+        "serialized_fields": [
+          "rock",
+          "deposits"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/legacy_quests.rs",
+        "type": "LegacyContract",
+        "serialized_fields": [
+          "id",
+          "title",
+          "description",
+          "goal",
+          "town",
+          "target",
+          "target_id",
+          "item",
+          "quantity",
+          "reward",
+          "escrow",
+          "status",
+          "prerequisite",
+          "deadline_minute",
+          "authored"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/legacy_quests.rs",
+        "type": "LegacyScenario",
+        "serialized_fields": [
+          "key",
+          "title",
+          "briefing",
+          "source",
+          "objective",
+          "focus",
+          "supplier"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/locomotion.rs",
+        "type": "RoutePlan",
+        "serialized_fields": [
+          "destination",
+          "radius",
+          "points",
+          "cursor"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/objectives.rs",
+        "type": "Objective",
+        "serialized_fields": [
+          "key",
+          "title",
+          "condition",
+          "created_tick",
+          "baseline",
+          "progress",
+          "completed_tick",
+          "evidence"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/objectives.rs",
+        "type": "ObjectiveBook",
+        "serialized_fields": [
+          "entries",
+          "delivery_cursor"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "ContractTerms",
+        "serialized_fields": [
+          "delivered",
+          "paid",
+          "accepted_at",
+          "ended_at",
+          "extended",
+          "contact",
+          "demand",
+          "duration_minutes",
+          "legacy"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "DemandRule",
+        "serialized_fields": [
+          "key",
+          "kind",
+          "item",
+          "base_stock",
+          "per_person_permille",
+          "max_order",
+          "duration_minutes",
+          "premium_permille",
+          "title",
+          "title_zh"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "Demand",
+        "serialized_fields": [
+          "id",
+          "town",
+          "item",
+          "kind",
+          "desired",
+          "stock",
+          "inbound",
+          "promised",
+          "uncovered",
+          "observed_minute",
+          "next_notice_minute"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "PromiseReceipt",
+        "serialized_fields": [
+          "sequence",
+          "contract",
+          "town",
+          "contact",
+          "minute",
+          "event",
+          "item",
+          "delivered",
+          "quantity",
+          "paid",
+          "title"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "LocalStanding",
+        "serialized_fields": [
+          "reliability",
+          "completed",
+          "cancelled",
+          "expired",
+          "reward_day",
+          "reward_today"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "MarketNote",
+        "serialized_fields": [
+          "town",
+          "item",
+          "source",
+          "minute",
+          "stock",
+          "price"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/promises.rs",
+        "type": "LocalLife",
+        "serialized_fields": [
+          "rules",
+          "demands",
+          "standing",
+          "receipts",
+          "notes",
+          "next_receipt",
+          "last_refresh"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/quests.rs",
+        "type": "Contract",
+        "serialized_fields": [
+          "id",
+          "title",
+          "description",
+          "goal",
+          "town",
+          "target",
+          "target_id",
+          "item",
+          "quantity",
+          "reward",
+          "escrow",
+          "status",
+          "prerequisite",
+          "deadline_minute",
+          "authored",
+          "terms"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/quests.rs",
+        "type": "QuestBook",
+        "serialized_fields": [
+          "contracts",
+          "next_id",
+          "discovered",
+          "life"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/scenarios.rs",
+        "type": "ScenarioState",
+        "serialized_fields": [
+          "key",
+          "title",
+          "briefing",
+          "source",
+          "objective",
+          "focus",
+          "supplier"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "type": "Memory",
+        "serialized_fields": [
+          "minute",
+          "kind",
+          "subject",
+          "value",
+          "text"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "type": "Npc",
+        "serialized_fields": [
+          "id",
+          "name",
+          "appearance",
+          "settlement",
+          "household",
+          "kin",
+          "occupation",
+          "position",
+          "home",
+          "workplace",
+          "hp",
+          "hunger",
+          "fatigue",
+          "courage",
+          "coins",
+          "inventory",
+          "intent",
+          "destination",
+          "path",
+          "memories",
+          "relationships",
+          "player_trust",
+          "attack_ready",
+          "birth_day",
+          "parents",
+          "spouse",
+          "generation",
+          "culture",
+          "faction",
+          "death_day",
+          "estate_settled",
+          "birth_ready_day",
+          "last_contact_day"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/society.rs",
+        "type": "Society",
+        "serialized_fields": [
+          "people",
+          "last_event_id",
+          "next_person_id",
+          "last_demography_day",
+          "births",
+          "deaths"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "type": "TileEdit",
+        "serialized_fields": [
+          "elevation_dm",
+          "flags"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "type": "DormantWater",
+        "serialized_fields": [
+          "total_l",
+          "nonzero"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/streaming.rs",
+        "type": "Streaming",
+        "serialized_fields": [
+          "active",
+          "dormant",
+          "edits",
+          "centre",
+          "radius"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "type": "PlantPatch",
+        "serialized_fields": [
+          "species",
+          "biomass_g",
+          "capacity_g",
+          "age_days",
+          "growth_remainder",
+          "seed_bank"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "type": "Cell",
+        "serialized_fields": [
+          "elevation_dm",
+          "spill_dm",
+          "base_temperature",
+          "climate_moisture",
+          "fertility",
+          "habitat",
+          "downstream",
+          "accumulation",
+          "surface_l",
+          "soil_l",
+          "snow_l",
+          "ice_l",
+          "pollutant_g",
+          "fire",
+          "plants",
+          "geology",
+          "dead_organic_g"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/terrain.rs",
+        "type": "Atlas",
+        "serialized_fields": [
+          "seed",
+          "size_m",
+          "side",
+          "cells"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "type": "Pos",
+        "serialized_fields": [
+          "x",
+          "y"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "type": "Position",
+        "serialized_fields": [
+          "x",
+          "y"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "type": "Inventory",
+        "serialized_fields": [
+          "stacks"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "type": "MaterialLedger",
+        "serialized_fields": [
+          "harvested_g",
+          "produced_g",
+          "consumed_g",
+          "process_waste_g",
+          "spoiled_g",
+          "burned_g"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/types.rs",
+        "type": "WaterLedger",
+        "serialized_fields": [
+          "initial_l",
+          "rain_l",
+          "injected_l",
+          "evaporated_l",
+          "ocean_out_l",
+          "harvested_l",
+          "returned_l"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/waterworks.rs",
+        "type": "IrrigationChannel",
+        "serialized_fields": [
+          "id",
+          "origin_job",
+          "at",
+          "enabled",
+          "transferred_l",
+          "last_transfer_l"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/waterworks.rs",
+        "type": "Waterworks",
+        "serialized_fields": [
+          "channels"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/weather.rs",
+        "type": "WeatherCell",
+        "serialized_fields": [
+          "temperature",
+          "humidity",
+          "pressure",
+          "cloud",
+          "wind_x",
+          "wind_y",
+          "kind",
+          "rain_remainder_um",
+          "evaporation_remainder_um"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/weather.rs",
+        "type": "Weather",
+        "serialized_fields": [
+          "side",
+          "block_chunks",
+          "cells"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "type": "WorkOrder",
+        "serialized_fields": [
+          "id",
+          "spec",
+          "at",
+          "title",
+          "cost",
+          "reserved",
+          "labor_ticks",
+          "progress_ticks",
+          "status",
+          "created_tick",
+          "ended_tick",
+          "hired_npc",
+          "hire_ticks",
+          "wage_escrow",
+          "wage_paid",
+          "last_block",
+          "result_id"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "type": "WorkReceipt",
+        "serialized_fields": [
+          "sequence",
+          "tick",
+          "job",
+          "kind",
+          "amount"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      },
+      {
+        "file": "crates/world_runtime/src/work.rs",
+        "type": "WorkBoard",
+        "serialized_fields": [
+          "orders",
+          "player_active",
+          "receipts",
+          "next_receipt"
+        ],
+        "matches_declaration_order": true,
+        "note": "Named-field construction permits declared order to differ; explicit serialization order is authoritative."
+      }
+    ],
+    "action_tags": {
+      "count": 64,
+      "old_tags_preserved": true,
+      "map": {
+        "DeliverContract": 59,
+        "AcceptQuantity": 60,
+        "ExtendContract": 61,
+        "AskSupply": 62,
+        "ObserveMarket": 63,
+        "Approach": 49,
+        "StopApproach": 50,
+        "RentWorkshop": 51,
+        "LeaveWorkshop": 52,
+        "WorkshopTransfer": 53,
+        "WorkshopTool": 54,
+        "StartProduction": 55,
+        "PauseProduction": 56,
+        "CancelProduction": 57,
+        "ClaimProduction": 58,
+        "StartWork": 41,
+        "PauseWork": 42,
+        "ResumeWork": 43,
+        "CancelWork": 44,
+        "RefundWork": 45,
+        "HireWork": 46,
+        "ReleaseWork": 47,
+        "ToggleIrrigation": 48,
+        "Move": 0,
+        "Gather": 1,
+        "Craft": 2,
+        "CancelCraft": 3,
+        "Buy": 4,
+        "Sell": 5,
+        "Eat": 6,
+        "Equip": 7,
+        "Attack": 8,
+        "Dodge": 9,
+        "Fire": 10,
+        "Build": 11,
+        "ToggleGate": 12,
+        "RepairRoad": 13,
+        "CleanWater": 14,
+        "Accept": 15,
+        "Claim": 16,
+        "Abandon": 17,
+        "Deposit": 18,
+        "Withdraw": 19,
+        "Loot": 20,
+        "Rest": 21,
+        "Respawn": 22,
+        "Ignite": 23,
+        "Pour": 24,
+        "Rain": 25,
+        "Teleport": 26,
+        "EditHeight": 27,
+        "Talk": 28,
+        "Give": 29,
+        "Register": 30,
+        "JoinFaction": 31,
+        "StandForElection": 32,
+        "Vote": 33,
+        "SetTax": 34,
+        "SetPolicy": 35,
+        "Donate": 36,
+        "UseItem": 37,
+        "Plant": 38,
+        "RepairEquipment": 39,
+        "Survey": 40
+      },
+      "dispatch_present": true
+    },
+    "protected_original_files": {
+      "docs/REQUIREMENTS.zh-CN.md": "7d8fc5adfabe6bcc9700eed7b4ea71b791ea16541ff9694605aaf5112bd8e833",
+      "docs/DESIGN.md": "6a5eac785a53d5e5439b1b262e3c5e75d6a1b227e022c4eba27a35c3cf15721b",
+      "assets/catalog/anchors.tsv": "1d257758d8a37ddb54902afe26deac7b25116960726042fb2630a6136482030a",
+      "assets/catalog/animals.tsv": "a32487296f6a483971da047f5f7dba86a710884c98fb0383670bf735cd528985",
+      "assets/catalog/items.tsv": "234fc4b03519ff6593f72804e3b826e3125d01da0d90518d035a154aa08f65b8",
+      "assets/catalog/plants.tsv": "11a0cf8642a6211f8471e8aaa67e5e7691a90308a18c0f6cc3be52e2c04d1a71",
+      "assets/catalog/recipes.tsv": "40759cc307a466f5a9485e8be71be04c7c130bc5320b9b6246c9f8bcc7c74d50",
+      "assets/content/items/iron_axe.ron": "836a1c11350482db10b8c0b7d1a9375de5ee943daed70b35a6683d0bab4f99a3",
+      "assets/content/recipes/iron_axe.ron": "8e9a60aa30abc7841a19a6a09776c9abd9515875ea09b3795eedb883f05e291b",
+      "assets/content/settlements/river_market_town.ron": "f1c05292391414fb215555170922b93356d624e2973be56346f9bf2aba71eef4",
+      "assets/content/species/temperate_oak.ron": "b4bd32ae2cad970c47ad7db5675617e18e2a1a0406aa637cc30b6d7ffd3699bc"
+    },
+    "legacy_v7_schema": {
+      "contract": true,
+      "scenario": true,
+      "game_v6_prefix": true
+    },
+    "need_rules": 3,
+    "bilingual_story_cards": 14,
+    "no_player_gift_rows_in_new_scenarios": true,
+    "no_font_binary_files": true,
+    "git_diff_check": {
+      "exit_code": 0,
+      "output": ""
+    }
+  },
+  "errors": [],
+  "not_evidence_of": [
+    "Rust compilation",
+    "borrow checking",
+    "Rust test results",
+    "native window",
+    "migration compatibility",
+    "gameplay balance",
+    "performance"
+  ]
+}

@@ -2,7 +2,7 @@ use std::collections::{BTreeMap,BTreeSet};
 use crate::{actions::*,binary_struct,codec::Binary,content::{Catalog,Diet},ecology::{Ecology,Herd},economy::{self,Economy,ProductionJob},navigation::walkable,
     quests::{ContractStatus,Goal,QuestBook},society::{Intent,Memory,Society},streaming::{self,Streaming,TileEdit},terrain::*,types::*,weather::Weather,Error,Result};
 
-pub const RUNTIME_VERSION:u32=7;
+pub const RUNTIME_VERSION:u32=8;
 pub const MAX_ACTIONS:usize=100_000;
 
 #[derive(Debug,Clone,PartialEq,Eq)]
@@ -47,7 +47,7 @@ binary_struct!(Game {objectives,work,waterworks,scenario,settings,tick,catalog,a
 impl Game {
     pub fn new(settings:Settings)->Result<Self> {Self::with_catalog(settings,Catalog::builtin()?)}
     pub fn with_catalog(settings:Settings,catalog:Catalog)->Result<Self> {
-        catalog.validate()?;
+        catalog.validate()?;crate::storylets::validate_builtin()?;
         let mut atlas=Atlas::generate(settings.seed,settings.size_m,&catalog)?;
         let mut stream=Streaming::new(settings.active_radius)?;
         let economy=Economy::new(&mut atlas,&catalog,&mut stream)?;
@@ -140,6 +140,9 @@ impl Game {
     }
     pub(crate) fn apply(&mut self,action:&Action)->Result<String> {
         match *action {
+            Action::DeliverContract{..}|Action::AcceptQuantity{..}|Action::ExtendContract{..}=>self.settle_contract(*action),
+            Action::AskSupply{npc,item}=>self.ask_supply(npc,item),
+            Action::ObserveMarket{town,item}=>self.observe_market(town as usize,item,None),
             Action::Approach{target,arrival}=>self.start_approach(target,arrival),
             Action::StopApproach=>{self.interrupt_approach("Approach cancelled by player.");Ok("Approach stopped.".into())},
             Action::RentWorkshop{building,days}=>self.rent_workshop(building,days),
@@ -253,12 +256,7 @@ impl Game {
                 let removed=self.atlas.cells[cell].pollutant_g.min(250_000);self.atlas.cells[cell].pollutant_g-=removed;self.ecology.ledger.detoxified_g+=removed;
                 self.economy.ledger.consumed_g+=u64::from(self.catalog.items[charcoal as usize].mass_g);Ok(format!("Removed {removed} g of abstract pollutant load."))
             }
-            Action::Accept{contract}=>{
-                let town=self.quests.find(contract).ok_or_else(||Error::invalid("unknown contract"))?.town;self.require_town(town)?;
-                let minute=self.minute();self.quests.accept(contract,&mut self.economy,minute)?;Ok("Contract accepted; reward is escrowed.".into())
-            }
-            Action::Claim{contract}=>self.claim(contract),
-            Action::Abandon{contract}=>{self.quests.abandon(contract,&mut self.economy)?;Ok("Contract released; escrow returned.".into())}
+            Action::Accept{..}|Action::Claim{..}|Action::Abandon{..}=>self.settle_contract(*action),
             Action::Deposit{chest,item,quantity}=>self.chest_transfer(chest,item,quantity,false),
             Action::Withdraw{chest,item,quantity}=>self.chest_transfer(chest,item,quantity,true),
             Action::Loot{id}=>{
@@ -331,32 +329,6 @@ impl Game {
         if withdraw {chest.inventory.transfer(&mut self.player.inventory,item,quantity)?;}
         else {self.player.inventory.transfer(&mut chest.inventory,item,quantity)?;}
         Ok("Storage transfer settled.".into())
-    }
-    fn claim(&mut self,id:u64)->Result<String> {
-        let c=self.quests.find(id).ok_or_else(||Error::invalid("unknown contract"))?.clone();
-        if c.status!=ContractStatus::Accepted {return Err(Error::invalid("contract has not been accepted"));}
-        self.require_town(c.town)?;
-        let target_cell=self.atlas.index(c.target).expect("validated target");
-        let completed=match c.goal {
-            Goal::Deliver=>self.player.inventory.count(c.item)>=c.quantity,
-            Goal::Repair=>self.economy.roads.get(c.target_id as usize).is_some_and(|r|r.condition==1000),
-            Goal::Visit=>self.player.visited.contains(&target_cell),
-            Goal::Clean=>self.atlas.cells[target_cell].pollutant_g<=1000,
-            Goal::Hunt=>self.player.defeated.contains(&c.target_id)||(self.player.visited.contains(&target_cell)&&!self.ecology.herds.iter().any(|h|h.members.contains(&c.target_id))),
-            Goal::Relationship=>self.player.reputation>=60,
-            Goal::Network=>self.economy.roads.iter().all(|r|r.condition>0)&&self.player.inventory.count(c.item)>=c.quantity,
-        };
-        if !completed {return Err(Error::invalid("the real-world contract conditions have not been met"));}
-        let reward=self.player.coins.checked_add(c.escrow).ok_or_else(||Error::invalid("coin overflow"))?;
-        let mut bag=self.player.inventory.clone();let mut stock=self.economy.settlements[c.town].inventory.clone();
-        if c.goal==Goal::Deliver||c.goal==Goal::Network {bag.transfer(&mut stock,c.item,c.quantity)?;}
-        self.player.inventory=bag;self.economy.settlements[c.town].inventory=stock;self.player.coins=reward;
-        self.player.reputation=(self.player.reputation+15).min(1000);
-        if let Some(person)=self.society.person_mut(1_000_000+c.town as u64*30) {person.player_trust=(person.player_trust+20).min(1000);}
-        let contract=self.quests.find_mut(id).expect("validated contract");contract.escrow=0;contract.status=ContractStatus::Completed;
-        self.objectives.contract_completed(id,self.tick);
-        self.emit("contract",&format!("Completed: {}.",c.title),self.player.position.tile(),Some(c.town));
-        let minute=self.minute();self.quests.update(&mut self.economy,&self.catalog,minute);Ok(format!("Contract complete. Paid {} copper.",c.reward))
     }
     fn fire_arrow(&mut self,target:Pos)->Result<String> {
         if self.projectiles.len()>=128||self.tick<self.player.attack_ready||self.player.stamina<8 {return Err(Error::invalid("bow is not ready"));}
@@ -473,7 +445,7 @@ impl Game {
             for (at,mut edit) in edits {edit.flags&=!FLAG_BRIDGE;let _=self.stream.edit(&self.atlas,at,edit);}
         }
         self.complete_crafting();
-        self.quests.update(&mut self.economy,&self.catalog,minute);
+        self.update_contracts()?;
         if self.player.hp>0 {
             self.player.hunger=(self.player.hunger+1).min(1000);
             if self.player.sleeping&&self.player.hunger<800 {self.player.hp=(self.player.hp+1).min(100);self.player.stamina=100;}
@@ -608,7 +580,7 @@ impl Game {
         self.catalog.validate()?;self.atlas.validate(&self.catalog)?;self.weather.validate(&self.atlas)?;
         self.stream.validate(&self.atlas)?;self.ecology.validate(&self.atlas,&self.catalog)?;
         self.economy.validate(&self.atlas,&self.catalog)?;self.society.validate(&self.atlas,&self.economy,&self.catalog)?;
-        self.quests.validate(&self.atlas,&self.economy,&self.catalog)?;self.council.validate(self)?;
+        self.quests.validate(&self.atlas,&self.economy,&self.catalog)?;self.validate_local_life()?;self.council.validate(self)?;
         if self.player.surveys.iter().any(|&i|i>=self.atlas.cells.len())||self.society.last_demography_day>self.minute()/1440||self.society.people.iter().any(|p|p.last_contact_day.is_some_and(|day|day>self.minute()/1440)) {return Err(Error::invalid("invalid survey or demographic clock"));}
         if self.settings.seed!=self.atlas.seed||self.settings.size_m!=self.atlas.size_m||self.settings.active_radius!=self.stream.radius||self.tick>u64::MAX-1_000_000 {return Err(Error::invalid("inconsistent world settings or time"));}
         if self.player.hp>100||self.player.stamina>100||self.player.hunger>1000||self.player.wanted>1000||self.atlas.index(self.player.position.tile()).is_none()||!(-1..=1).contains(&self.player.dx)||!(-1..=1).contains(&self.player.dy) {return Err(Error::invalid("invalid player state"));}
@@ -642,11 +614,11 @@ fn isqrt(n:u64)->u64 {
 impl Game {
     /// Decode the exact v6 field order, not a patched file header. New systems start empty.
     pub(crate) fn decode_v6(r:&mut crate::codec::Reader<'_>)->Result<Self> {
-        Ok(Self {
+        let mut game=Self {
             objectives:Binary::decode(r)?,
             work:Binary::decode(r)?,
             waterworks:Binary::decode(r)?,
-            scenario:Binary::decode(r)?,
+            scenario:crate::legacy_quests::decode_scenario(r)?,
             settings:Binary::decode(r)?,
             tick:Binary::decode(r)?,
             catalog:Binary::decode(r)?,
@@ -656,7 +628,7 @@ impl Game {
             ecology:Binary::decode(r)?,
             economy:Binary::decode(r)?,
             society:Binary::decode(r)?,
-            quests:Binary::decode(r)?,
+            quests:crate::legacy_quests::decode(r)?,
             player:Binary::decode(r)?,
             council:Binary::decode(r)?,
             structures:Binary::decode(r)?,
@@ -669,6 +641,16 @@ impl Game {
             actions:Binary::decode(r)?,
             next_sequence:Binary::decode(r)?,
             autonomy:Default::default(), ateliers:Default::default(),
-        })
+        };
+        game.quests.life=crate::promises::LocalLife::new(&game.catalog)?;
+        Ok(game)
+    }
+}
+
+impl Game {
+    pub(crate) fn decode_v7(r:&mut crate::codec::Reader<'_>)->Result<Self> {
+        let mut game=Self::decode_v6(r)?;
+        game.autonomy=Binary::decode(r)?;game.ateliers=Binary::decode(r)?;
+        Ok(game)
     }
 }

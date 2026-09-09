@@ -1,0 +1,25 @@
+# Use --scenario assets/scenarios/autumn-orders.tsv --size 1024 --radius 0.
+# No gifted supplies: personal crafting consumes a purchased log.
+# Safe-wait interruption is a failed natural trial, never a reason to rewrite weather.
+status
+needs
+local-stories
+agreement supply:0:firewood
+agreement-offer accept supply:0:firewood 4
+accept supply:0:firewood 4
+observe-market 0 firewood
+buy 0 log 1
+craft split_firewood 1
+wait-safe 16
+deliver supply:0:firewood 2
+assert pending:fuel
+extend supply:0:firewood
+save out/local-life-fuel-partial
+agreement supply:0:firewood
+deliver supply:0:firewood 2
+assert goal:fuel
+promise-history
+knowledge
+verify
+save out/local-life-fuel
+record out/local-life-fuel.lpwr

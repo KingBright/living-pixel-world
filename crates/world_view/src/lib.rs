@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 mod work_ui;
 mod atelier_ui;
+mod local_life_ui;
 pub mod actors;
 pub mod experience_ui;
 mod text;
@@ -19,9 +20,11 @@ const PAPER: u32 = 0xebe3cb;
 const ACCENT: u32 = 0x95c9b1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work, Context, Guide, Time, Atelier }
+pub enum Panel { None, Inventory, Gather, Crafting, Market, Journal, Storage, Map, Help, Dialogue, Council, Gardening, Use, Work, Context, Guide, Time, Atelier, Orders }
 #[derive(Debug, Clone)]
 pub struct UiState {
+    pub order_focus:Option<u64>,
+    pub cancel_order_confirm:Option<u64>,
     pub workshop: Option<u64>,
     pub workshop_page: u8,
     pub route_notice: Option<u64>,
@@ -46,9 +49,9 @@ pub struct UiState {
 }
 impl Default for UiState {
     fn default() -> Self {
-        Self { workshop:None,workshop_page:0,route_notice:None,reset_visuals:false, focus: None, waypoint: None, work_focus: None, market: None, guide_visible: true,
+        Self { order_focus:None,cancel_order_confirm:None,workshop:None,workshop_page:0,route_notice:None,reset_visuals:false, focus: None, waypoint: None, work_focus: None, market: None, guide_visible: true,
             clock: Default::default(), panel: Panel::None, selection: 0, inspect: None,
-            message: "WASD move | Q select | E actions | F1 guide | Y time. Menus pause by default.".into(),
+            message: "WASD move | Q select | E actions | F1 guide | F3 orders | Y time. Menus pause by default.".into(),
             build: None, paused: false, speed: 1, selling: false, chest: None, speaker: None, chinese:false }
     }
 }
@@ -58,7 +61,7 @@ impl UiState {
         self.speed=if self.clock.wait.is_some(){16}else{self.clock.speed};
     }
     pub fn reset_for_loaded_world(&mut self) {
-        self.reset_visuals=true;
+        self.reset_visuals=true;self.order_focus=None;self.cancel_order_confirm=None;
         self.workshop=None;self.workshop_page=0;self.route_notice=None;
         self.focus=None;self.waypoint=None;self.work_focus=None;self.market=None;self.speaker=None;self.chest=None;
         self.inspect=None;self.build=None;self.panel=Panel::None;self.selection=0;
@@ -79,6 +82,7 @@ pub fn menu_entries(game:&Game,ui:&UiState)->Vec<MenuEntry> {
 }
 fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     match ui.panel {
+        Panel::Orders => local_life_ui::entries(game,ui),
         Panel::Atelier => atelier_ui::entries(game,ui),
         Panel::Context | Panel::Guide | Panel::Time => experience_ui::entries(game,ui),
         Panel::Work => work_ui::entries(game,ui),
@@ -122,7 +126,7 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
         Panel::Dialogue => {
             use world_runtime::civic::Topic;
             let Some(npc)=ui.speaker.and_then(|id|game.society.person(id)) else {return Vec::new();};
-            let mut entries:Vec<_>=[Topic::Greeting,Topic::News,Topic::Work,Topic::Family,Topic::Politics].into_iter().map(|topic|MenuEntry{
+            let mut entries:Vec<_>=[Topic::Greeting,Topic::News,Topic::Work,Topic::Family,Topic::Politics,Topic::Promises].into_iter().map(|topic|MenuEntry{
                 label:format!("{}: {topic:?}",npc.name),detail:"Replies use the person's state and memories. Trust can improve only once per person per day.".into(),action:Some(Action::Talk{npc:npc.id,topic})}).collect();
             for (&item,&n) in &game.player.inventory.stacks {
                 entries.push(MenuEntry{label:format!("Give one {} (own {n})",game.catalog.items[item as usize].name),detail:"The recipient owns the item afterward. Repeated small gifts cannot farm same-day trust.".into(),action:Some(Action::Give{npc:npc.id,item,quantity:1})});
@@ -183,8 +187,8 @@ fn raw_menu_entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
             }).collect();
             entries.extend(game.quests.contracts.iter().map(|q| MenuEntry {
             label: format!("{:?} | {}",q.status,q.title),
-            detail: format!("{} Target {},{}. Return to {}. Reward {}.",q.description,q.target.x,q.target.y,game.economy.settlements[q.town].name,q.reward),
-            action: match q.status {ContractStatus::Available=>Some(Action::Accept {contract:q.id}),ContractStatus::Accepted=>Some(Action::Claim {contract:q.id}),_=>None},
+            detail: game.contract_progress_text(q.id,ui.chinese).unwrap_or_default(),
+            action: match q.status {ContractStatus::Available=>Some(Action::Accept {contract:q.id}),ContractStatus::Accepted=>Some(Action::Claim {contract:q.id}),ContractStatus::Cancelled if q.authored=>Some(Action::Accept{contract:q.id}),_=>None},
         }));
             for c in game.economy.caravans.iter().rev().take(8) {
                 entries.push(MenuEntry{label:format!("IN TRANSIT #{} {} x{}",c.id,game.catalog.items[c.item as usize].name,c.quantity),
@@ -425,7 +429,7 @@ fn hud(game:&Game,ui:&UiState,f:&mut Frame) {
 fn menu(game:&Game,ui:&UiState,f:&mut Frame) {
     let entries=menu_entries(game,ui);let selected=ui.selection.min(entries.len().saturating_sub(1));let start=selected.saturating_sub(11);
     f.rect(80,52,800,427,INK);f.outline(80,52,800,427,0x718d85);
-    let title=match (ui.panel,ui.chinese) {(Panel::Atelier,true)=>"作坊与生产".into(),(Panel::Context,true)=>"对象操作".into(),(Panel::Guide,true)=>"河谷手册".into(),(Panel::Time,true)=>"时间控制".into(),_=>format!("{:?}",ui.panel)};
+    let title=match (ui.panel,ui.chinese) {(Panel::Orders,true)=>"订单与地方生活".into(),(Panel::Atelier,true)=>"作坊与生产".into(),(Panel::Context,true)=>"对象操作".into(),(Panel::Guide,true)=>"河谷手册".into(),(Panel::Time,true)=>"时间控制".into(),_=>format!("{:?}",ui.panel)};
     f.text(99,69,&title,ACCENT,2);
     f.text(410,65,if ui.chinese {"上下 选择   Enter 执行   Esc 关闭"}else{"UP/DOWN SELECT | ENTER ACT | ESC CLOSE"},PAPER,1);
     let time_label=ui.clock.pause_reason(true).map_or(if ui.chinese{"菜单中时间继续；P 暂停"}else{"TIME RUNS | P PAUSES"},|p|p.label(ui.chinese));

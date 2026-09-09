@@ -8,7 +8,7 @@ pub const MAX_SCENARIO_BYTES: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScenarioState {
     pub key: String, pub title: String, pub briefing: String, pub source: String,
-    pub objective: WorkSpec, pub focus: Pos, pub supplier: usize,
+    pub objective: Option<WorkSpec>, pub focus: Pos, pub supplier: usize,
 }
 crate::binary_struct!(ScenarioState { key,title,briefing,source,objective,focus,supplier });
 impl ScenarioState {
@@ -27,7 +27,7 @@ impl ScenarioState {
 }
 
 #[derive(Debug, Clone)]
-enum GoalDefinition { Work, Delivery{road:usize,to:usize,item:String,quantity:u64}, Irrigation{litres:u64}, Contract{id:u64} }
+enum GoalDefinition { Work, Delivery{road:usize,to:usize,item:String,quantity:u64}, Irrigation{litres:u64}, Contract{id:u64}, Procurement{town:usize,item:String} }
 
 #[derive(Debug, Clone)]
 pub struct ScenarioDefinition {
@@ -35,7 +35,7 @@ pub struct ScenarioDefinition {
     roads: Option<u16>, road_overrides: Vec<(usize, u16)>, focus_kind: String,
     focus_index: usize, objective: String, surface_l: Option<u64>, soil_l: Option<u64>,
     supplies: Vec<(String, u32)>, stock_moves: Vec<(usize,usize,String,u32)>,
-    goals: Vec<(String,String,GoalDefinition)>,
+    goals: Vec<(String,String,GoalDefinition)>, start_day: Option<u64>,
 }
 fn number<T: std::str::FromStr>(s: &str) -> Result<T> {
     s.parse().map_err(|_| Error::invalid(format!("invalid scenario number: {s}")))
@@ -45,7 +45,7 @@ impl ScenarioDefinition {
         if source.len() > MAX_SCENARIO_BYTES { return Err(Error::invalid("scenario definition exceeds 64 KiB")); }
         let mut d = Self { key: String::new(), title: String::new(), briefing: String::new(), source: source.into(),
             supplier: 0, roads: None, road_overrides: Vec::new(), focus_kind: String::new(), focus_index: 0,
-            objective: String::new(), surface_l: None, soil_l: None, supplies: Vec::new(), stock_moves: Vec::new(),goals:Vec::new() };
+            objective: String::new(), surface_l: None, soil_l: None, supplies: Vec::new(), stock_moves: Vec::new(),goals:Vec::new(),start_day:None };
         let mut seen = BTreeSet::new();
         let mut road_ids = BTreeSet::new();
         for (line, text) in source.lines().enumerate() {
@@ -65,6 +65,8 @@ impl ScenarioDefinition {
                 ["goal", id, "delivery", road, to, item, quantity, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Delivery{road:number(road)?,to:number(to)?,item:(*item).into(),quantity:number(quantity)?})),
                 ["goal", id, "irrigation", litres, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Irrigation{litres:number(litres)?})),
                 ["goal", id, "contract", contract, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Contract{id:number(contract)?})),
+                ["start_day", value] => d.start_day=Some(number(value)?),
+                ["goal", id, "procurement", town, item, title] => d.goals.push(((*id).into(),(*title).into(),GoalDefinition::Procurement{town:number(town)?,item:(*item).into()})),
                 ["supplier", value] => d.supplier = number(value)?,
                 ["roads", value] => d.roads = Some(number(value)?),
                 ["road", index, state] => {
@@ -75,7 +77,7 @@ impl ScenarioDefinition {
                 ["focus", kind, index] if *kind == "town" || *kind == "road" => {
                     d.focus_kind = (*kind).into(); d.focus_index = number(index)?;
                 }
-                ["objective", kind] if ["repair", "irrigation", "well", "farm", "campfire"].contains(kind) => d.objective = (*kind).into(),
+                ["objective", kind] if ["repair", "irrigation", "well", "farm", "campfire", "none"].contains(kind) => d.objective = (*kind).into(),
                 ["surface_l", amount] => d.surface_l = Some(number(amount)?),
                 ["soil_l", amount] => d.soil_l = Some(number(amount)?),
                 ["stock_move", from, to, item, amount] => {
@@ -94,7 +96,7 @@ impl ScenarioDefinition {
         if !seen.contains("schema") || d.key.is_empty() || d.key.len() > 64
             || !d.key.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
             || d.title.is_empty() || d.title.len() > 256 || d.briefing.len() > 4096
-            || d.focus_kind.is_empty() || d.objective.is_empty()
+            || d.focus_kind.is_empty() || d.objective.is_empty() || d.start_day.is_some_and(|d|d>=DAYS_PER_YEAR)
             || d.roads.is_some_and(|n| n > 1000) || d.road_overrides.iter().any(|(_,n)| *n > 1000)
             || d.surface_l.is_some_and(|n| n > 1_000_000_000)
             || d.soil_l.is_some_and(|n| n > crate::waterworks::SOIL_CAPACITY_L) {
@@ -111,6 +113,7 @@ impl ScenarioDefinition {
                 return Err(Error::invalid("invalid or duplicate scenario goal"));
             }
         }
+        if d.objective=="none"&&d.goals.iter().any(|(_,_,g)|matches!(g,GoalDefinition::Work)) {return Err(Error::invalid("work goals require a work objective"));}
         Ok(d)
     }
     pub fn builtin(key: &str) -> Result<Self> {
@@ -135,6 +138,16 @@ impl ScenarioDefinition {
     /// Consumes fresh configuration, not an existing played world. No scenario-reset Action exists.
     pub fn instantiate(self, settings: Settings, catalog: Catalog) -> Result<Game> {
         let mut g = Game::with_catalog(settings, catalog)?;
+        if let Some(day)=self.start_day {
+            // A starting calendar date, not a fast-forward or simulated past history.
+            g.tick=(day*MINUTES_PER_DAY+480)*TICKS_PER_MINUTE;
+            g.society.last_demography_day=day;g.council.last_daily=day;
+            g.economy.polity.election_day=day+30;
+            for event in &mut g.events {event.tick=g.tick;}
+            for person in &mut g.society.people {for memory in &mut person.memories {memory.minute=g.tick/TICKS_PER_MINUTE;}}
+            let offset=Season::from_minute(g.minute()).temperature_offset();
+            for cell in &mut g.weather.cells {cell.temperature=(cell.temperature+offset).clamp(-500,550);}
+        }
         if self.supplier >= g.economy.settlements.len() { return Err(Error::invalid("unknown scenario supplier")); }
         if self.road_overrides.iter().any(|(i,_)| *i >= g.economy.roads.len()) { return Err(Error::invalid("unknown scenario road")); }
         if let Some(condition) = self.roads { for r in &mut g.economy.roads { r.condition = condition; } }
@@ -155,9 +168,10 @@ impl ScenarioDefinition {
             r.bridge_cell.map(|i| g.atlas.centre(i)).unwrap_or(g.economy.settlements[r.from].center)
         };
         let objective = match self.objective.as_str() {
-            "repair" => WorkSpec::RepairRoad { road: g.economy.roads[self.focus_index].id },
-            "irrigation" => WorkSpec::Irrigation { at: focus },
-            kind => WorkSpec::Construct { kind: match kind { "well" => BuildKind::Well, "farm" => BuildKind::Farm, _ => BuildKind::Campfire }, at: focus },
+            "none" => None,
+            "repair" => Some(WorkSpec::RepairRoad { road: g.economy.roads[self.focus_index].id }),
+            "irrigation" => Some(WorkSpec::Irrigation { at: focus }),
+            kind => Some(WorkSpec::Construct { kind: match kind { "well" => BuildKind::Well, "farm" => BuildKind::Farm, _ => BuildKind::Campfire }, at: focus }),
         };
         g.stream.sync_totals(&mut g.atlas);
         let cell = g.atlas.index(focus).expect("generated focus");
@@ -179,7 +193,7 @@ impl ScenarioDefinition {
         resources::transfer_all(&mut g.economy.settlements[self.supplier].inventory, &mut g.player.inventory, &supplies)?;
         if g.carried_mass() > g.carry_limit() { return Err(Error::invalid("scenario supplies exceed player carrying capacity")); }
         g.stream.ensure(&mut g.atlas, focus)?;
-        let radius: i32 = if matches!(objective, WorkSpec::RepairRoad { .. }) { 12 } else { 4 };
+        let radius: i32 = if matches!(objective, Some(WorkSpec::RepairRoad { .. })) { 12 } else { 4 };
         let mut candidates = Vec::new();
         for y in -radius..=radius { for x in -radius..=radius {
             if x*x+y*y <= radius*radius {
@@ -193,17 +207,24 @@ impl ScenarioDefinition {
         g.stream.ensure(&mut g.atlas, spawn)?;
         g.ecology.promote(&g.atlas, &g.catalog, &g.stream.active_ids(&g.atlas));
         g.economy.refresh_prices(&g.catalog);
+        g.update_contracts()?;
         use crate::objectives::Condition;
         if self.goals.is_empty() {
-            g.objectives.add("work","Complete the configured project",Condition::Work{spec:objective},g.tick,0)?;
+            if let Some(spec)=objective {g.objectives.add("work","Complete the configured project",Condition::Work{spec},g.tick,0)?;}
         }
         for (key,title,definition) in &self.goals {
             let condition=match definition {
-                GoalDefinition::Work=>Condition::Work{spec:objective},
+                GoalDefinition::Work=>Condition::Work{spec:objective.ok_or_else(||Error::invalid("work objective missing"))?},
                 GoalDefinition::Delivery{road,to,item,quantity}=>Condition::Delivery{
                     road:g.economy.roads.get(*road).ok_or_else(||Error::invalid("unknown goal road"))?.id,to:*to,item:g.catalog.item_id(item)?,quantity:*quantity},
                 GoalDefinition::Irrigation{litres}=>Condition::Irrigation{at:focus,litres:*litres},
                 GoalDefinition::Contract{id}=>Condition::Contract{id:*id},
+                GoalDefinition::Procurement{town,item}=>{
+                    let item=g.catalog.item_id(item)?;
+                    let c=g.quests.contracts.iter().find(|c|c.town==*town&&c.item==item&&c.terms.demand.is_some()&&c.can_accept())
+                        .ok_or_else(||Error::invalid("scenario procurement has no real funded notice; change initial stock or choose a different goal"))?;
+                    Condition::Contract{id:c.id}
+                }
             };
             let baseline=if matches!(condition,Condition::Irrigation{..}) {g.waterworks.at_cell(&g.atlas,focus).map_or(0,|c|c.transferred_l)}else{0};
             g.objectives.add(key,title,condition,g.tick,baseline)?;
@@ -222,7 +243,7 @@ impl Game {
         ScenarioDefinition::select(key_or_path)?.instantiate(settings, Catalog::builtin()?)
     }
     pub fn scenario_action(&self) -> Result<Action> {
-        Ok(Action::StartWork { spec: self.scenario.as_ref().ok_or_else(|| Error::invalid("this world has no configured objective"))?.objective })
+        Ok(Action::StartWork { spec: self.scenario.as_ref().ok_or_else(|| Error::invalid("this world has no configured objective"))?.objective.ok_or_else(||Error::invalid("this scenario uses procurement notices, not a construction objective"))? })
     }
 }
 

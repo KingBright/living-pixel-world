@@ -6,8 +6,8 @@ pub const PLAYER_CANDIDATE:u64=0;
 pub const NO_LEADER:u64=u64::MAX;
 pub const FACTIONS:[&str;3]=["River Commons","Craft Guild","Valley Wardens"];
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
-pub enum Topic { Greeting, News, Work, Family, Politics }
-binary_enum!(Topic {Greeting=0,News=1,Work=2,Family=3,Politics=4});
+pub enum Topic { Greeting, News, Work, Family, Politics, Promises }
+binary_enum!(Topic {Greeting=0,News=1,Work=2,Family=3,Politics=4,Promises=5});
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Policy { PublicRelief, ForestProtection }
 binary_enum!(Policy {PublicRelief=0,ForestProtection=1});
@@ -130,10 +130,12 @@ impl Game {
         Ok(format!("Transferred {coins} copper to the settlement treasury."))
     }
     pub(crate) fn converse(&mut self,id:u64,topic:Topic)->Result<String> {
+        if topic==Topic::Promises {return self.promise_dialogue(id);}
         let p=self.society.person(id).ok_or_else(||Error::invalid("unknown person"))?;
         self.require_near(p.position.tile(),4)?;
         if p.hp==0 {return Err(Error::invalid("this person cannot speak"));}
         let text=match topic {
+            Topic::Promises=>self.promise_dialogue(id)?,
             Topic::Greeting|Topic::News=>self.society.dialogue(id)?,
             Topic::Work=>format!("{}: I am a {} at {},{}. My current intention is {:?}.",p.name,p.occupation,p.workplace.x,p.workplace.y,p.intent),
             Topic::Family=>{

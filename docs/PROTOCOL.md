@@ -1,3 +1,29 @@
+# 0.9 current additions (runtime/save 8)
+
+F3 and terminal use the existing Game::command contract planner. Mutations:
+
+```text
+accept CONTRACT_ID
+accept CONTRACT_ID QUANTITY
+deliver CONTRACT_ID QUANTITY
+extend CONTRACT_ID
+abandon CONTRACT_ID
+claim CONTRACT_ID
+observe-market TOWN ITEM_KEY
+ask-supply NPC_ID ITEM_KEY
+talk NPC_ID promises
+```
+
+For procurement, `supply:TOWN:ITEM_KEY` may replace CONTRACT_ID. It resolves to an accepted order first, then the latest available notice, then latest history. The accepted Action records the resolved stable ID, not the alias. Retain numeric IDs for external automation that must refer to an older agreement.
+
+Read-only structured queries: `agreements`, `agreement ID`, `agreement-offer ACTION`, `needs`, `promise-history`, `knowledge`, `local-stories`. `offer ACTION` also accepts the migrated contract families. Preview has no authority; state, remaining amount, money and capacity are checked again on submission. Integer payments use a cumulative entitlement difference. Claim on delivery submits remaining units; non-delivery Claim still checks the actual existing domain result.
+
+The returned action/ContractStatus debug labels remain diagnostics rather than a separately versioned public wire schema. `needs` is a diagnostic snapshot with observed_minute and can lag until the next normal update. `knowledge` is a collection of dated notes, not current stock. Existing global diagnostic queries and older guide do not enforce a full exploration information boundary.
+
+`--scenario assets/scenarios/autumn-orders.tsv` and `repair-orders.tsv` initialize real inventory transfers and optional procurement goals. `start_day` selects an initial calendar date, not offline simulation. Conversion: `world_cli migrate-v7 OLD_BASE NEW_BASE` or `migrate-v6`, output version 8. See SAVE_FORMAT.md; historical sections below are not current version claims.
+
+---
+
 # 0.7 protocol additions
 
 Read-only: `targets [radius]` (max 64 m and 64 results), `target KIND:ID`, `target tile:X:Y`, `activity [player|NPC_ID]`, `guide`.

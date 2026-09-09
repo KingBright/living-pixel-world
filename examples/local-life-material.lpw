@@ -1,0 +1,26 @@
+# Use --scenario assets/scenarios/repair-orders.tsv --size 1024 --radius 0.
+# Procurement does not require a workshop, but this trial exercises actual production.
+needs
+accept supply:0:plank 3
+buy 0 log 1
+approach building:10008
+wait-approach-safe 15
+workshop rent 10008 1
+equip axe
+workshop tool 10008 install
+workshop deposit 10008 log 1
+production start 10008 saw_planks 1 player
+wait-production-safe latest 90
+production claim latest
+workshop collect 10008 plank 3
+approach market:100
+wait-approach-safe 15
+deliver supply:0:plank 1
+assert pending:boards
+save out/local-life-material-partial
+deliver supply:0:plank 2
+assert goal:boards
+promise-history
+verify
+save out/local-life-material
+record out/local-life-material.lpwr

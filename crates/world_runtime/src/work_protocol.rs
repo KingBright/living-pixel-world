@@ -18,7 +18,7 @@ fn build_kind(value: &str) -> Result<BuildKind> {
 }
 pub fn spec(game: &Game, words: &[&str]) -> Result<WorkSpec> {
     Ok(match words {
-        ["objective"] => game.scenario.as_ref().ok_or_else(|| Error::invalid("no configured scenario objective"))?.objective,
+        ["objective"] => game.scenario.as_ref().ok_or_else(|| Error::invalid("no configured scenario objective"))?.objective.ok_or_else(||Error::invalid("scenario has no construction objective"))?,
         ["repair", index] => WorkSpec::RepairRoad {
             road: game.economy.roads.get(number::<usize>(index)?).ok_or_else(|| Error::invalid("unknown road index"))?.id,
         },
@@ -85,7 +85,7 @@ pub fn query_json(game: &Game, words: &[String]) -> Result<String> {
         ["scenario"] => {
             if let Some(s) = &game.scenario {
                 format!("{{\"key\":{},\"title\":{},\"briefing\":{},\"focus\":{{\"x\":{},\"y\":{}}},\"supplier\":{},\"preview\":{}}}",
-                    quote(&s.key),quote(&s.title),quote(&s.briefing),s.focus.x,s.focus.y,s.supplier,preview_json(game,&game.work_preview(s.objective)))
+                    quote(&s.key),quote(&s.title),quote(&s.briefing),s.focus.x,s.focus.y,s.supplier,s.objective.map_or("null".into(),|spec|preview_json(game,&game.work_preview(spec))))
             } else { "null".into() }
         }
         ["logistics"] => {

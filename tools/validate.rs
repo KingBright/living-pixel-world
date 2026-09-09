@@ -29,6 +29,12 @@ fn run()->std::io::Result<bool> {
         ("workshop-cancel-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/workshop-cancel.lpwr"]),
         ("workshop-npc",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/workshop-npc.lpw","--size","1024","--radius","0"]),
         ("workshop-npc-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/workshop-npc.lpwr"]),
+        ("local-life-fuel",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/local-life-fuel.lpw","--scenario","assets/scenarios/autumn-orders.tsv","--size","1024","--radius","0"]),
+        ("local-life-fuel-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/local-life-fuel.lpwr"]),
+        ("local-life-cancel",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/local-life-cancel.lpw","--scenario","assets/scenarios/autumn-orders.tsv","--size","1024","--radius","0"]),
+        ("local-life-cancel-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/local-life-cancel.lpwr"]),
+        ("local-life-material",vec!["run","--release","--locked","--offline","-p","world_cli","--","run","examples/local-life-material.lpw","--scenario","assets/scenarios/repair-orders.tsv","--size","1024","--radius","0"]),
+        ("local-life-material-replay",vec!["run","--release","--locked","--offline","-p","world_cli","--","replay","out/local-life-material.lpwr"]),
     ];
     if native {
         if !PathBuf::from("apps/world_client/Cargo.lock").exists() {
@@ -42,7 +48,7 @@ fn run()->std::io::Result<bool> {
     ]);}
     // Identity is evidence metadata, not a credential and not proof of a clean checkout.
     let commit=Command::new("git").args(["rev-parse","HEAD"]).output().ok().filter(|o|o.status.success()).map(|o|String::from_utf8_lossy(&o.stdout).trim().to_owned());
-    fs::write(dir.join("environment.json"),format!("{{\"os\":{},\"arch\":{},\"git_commit\":{},\"runtime_version\":7,\"authoring_release\":\"0.8.0\"}}",quote(env::consts::OS),quote(env::consts::ARCH),commit.map_or("null".into(),|s|quote(&s))))?;
+    fs::write(dir.join("environment.json"),format!("{{\"os\":{},\"arch\":{},\"git_commit\":{},\"runtime_version\":8,\"authoring_release\":\"0.9.0\"}}",quote(env::consts::OS),quote(env::consts::ARCH),commit.map_or("null".into(),|s|quote(&s))))?;
     let mut records=Vec::new();let mut all=true;
     for (name,args) in commands {
         let argv=args.iter().map(|x|quote(x)).collect::<Vec<_>>().join(",");eprintln!("Running {name}: cargo {}",args.join(" "));

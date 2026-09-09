@@ -1,0 +1,12 @@
+# Use --scenario assets/scenarios/autumn-orders.tsv --size 1024 --radius 0.
+# Buy from the real market; deliver only part, then cancel the unpaid remainder.
+accept supply:0:firewood 4
+buy 0 firewood 2
+deliver supply:0:firewood 2
+abandon supply:0:firewood
+agreement supply:0:firewood
+promise-history
+assert pending:fuel
+verify
+save out/local-life-cancel
+record out/local-life-cancel.lpwr

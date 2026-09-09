@@ -6,6 +6,11 @@ pub enum BuildKind {Campfire,Gate,Bridge,Wall,Farm,Well,Chest}
 crate::binary_enum!(BuildKind {Campfire=0,Gate=1,Bridge=2,Wall=3,Farm=4,Well=5,Chest=6});
 #[derive(Debug,Clone,Copy,PartialEq,Eq)]
 pub enum Action {
+    DeliverContract {contract:u64,quantity:u32},
+    AcceptQuantity {contract:u64,quantity:u32},
+    ExtendContract {contract:u64},
+    AskSupply {npc:u64,item:ItemId},
+    ObserveMarket {town:u16,item:ItemId},
     Approach {target:crate::targets::TargetRef,arrival:crate::autonomy::Arrival},
     StopApproach,
     RentWorkshop {building:u64,days:u8},
@@ -36,6 +41,11 @@ impl Binary for Action {
     fn encode(&self,out:&mut Vec<u8>) {
         macro_rules! fields {($tag:expr,$($v:expr),*)=>{{$tag.encode(out);$($v.encode(out);)*}};}
         match self {
+            Self::DeliverContract{contract,quantity}=>fields!(59u8,contract,quantity),
+            Self::AcceptQuantity{contract,quantity}=>fields!(60u8,contract,quantity),
+            Self::ExtendContract{contract}=>fields!(61u8,contract),
+            Self::AskSupply{npc,item}=>fields!(62u8,npc,item),
+            Self::ObserveMarket{town,item}=>fields!(63u8,town,item),
             Self::Approach{target,arrival}=>fields!(49u8,target,arrival),
             Self::StopApproach=>50u8.encode(out),
             Self::RentWorkshop{building,days}=>fields!(51u8,building,days),
@@ -71,6 +81,11 @@ impl Binary for Action {
     }
     fn decode(r:&mut Reader<'_>)->Result<Self> {
         Ok(match u8::decode(r)? {
+            59=>Self::DeliverContract{contract:u64::decode(r)?,quantity:u32::decode(r)?},
+            60=>Self::AcceptQuantity{contract:u64::decode(r)?,quantity:u32::decode(r)?},
+            61=>Self::ExtendContract{contract:u64::decode(r)?},
+            62=>Self::AskSupply{npc:u64::decode(r)?,item:ItemId::decode(r)?},
+            63=>Self::ObserveMarket{town:u16::decode(r)?,item:ItemId::decode(r)?},
             49=>Self::Approach{target:crate::targets::TargetRef::decode(r)?,arrival:crate::autonomy::Arrival::decode(r)?},
             50=>Self::StopApproach,
             51=>Self::RentWorkshop{building:u64::decode(r)?,days:u8::decode(r)?},

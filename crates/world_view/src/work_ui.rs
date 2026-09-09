@@ -9,7 +9,7 @@ pub(crate) fn entries(game: &Game, ui: &UiState) -> Vec<MenuEntry> {
     if let Some(world_runtime::targets::TargetRef::Road(road))=ui.focus {specs.push(WorkSpec::RepairRoad{road});}
     if let Some(scenario) = &game.scenario {
         entries.push(MenuEntry { label: scenario.title.clone(), detail: scenario.briefing.clone(), action: None });
-        if !specs.contains(&scenario.objective){specs.push(scenario.objective);}
+        if let Some(spec)=scenario.objective {if !specs.contains(&spec){specs.push(spec);}}
     }
     for r in game.economy.roads.iter().filter(|r| r.condition < 1000) {
         let spec = WorkSpec::RepairRoad { road: r.id };

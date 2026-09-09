@@ -53,6 +53,7 @@ fn choices(game:&Game,ui:&UiState)->Vec<Choice> {
             }
         }
         Panel::Guide=>{
+            rows.push(row(text(zh,"Open agreements and local life (F3)","订单与地方生活（F3）"),text(zh,"Partial delivery, recorded payments and people who remember agreements.","分批交付、真实结算和人物合作记录。"),None,Route::Open(Panel::Orders)));
             let g=game.field_guide(zh);
             rows.push(row(g.title,g.advice,None,Route::None));
             if let Some(target)=g.anchor {
@@ -114,6 +115,7 @@ pub fn open_context(game:&Game,ui:&mut UiState){
     if let Some(target)=ui.focus{select_target(game,ui,target);}ui.panel=Panel::Context;ui.selection=0;
 }
 pub fn activate(game:&Game,ui:&mut UiState)->UiEffect {
+    if ui.panel==Panel::Orders{return crate::local_life_ui::activate(game,ui);}
     if !matches!(ui.panel,Panel::Context|Panel::Guide|Panel::Time){
         return crate::menu_entries(game,ui).get(ui.selection).map_or(UiEffect::None,|e|{
             if let Some(a)=e.action{UiEffect::Action(a)}else{ui.message=e.detail.clone();UiEffect::None}

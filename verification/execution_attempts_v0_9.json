@@ -1,0 +1,131 @@
+{
+  "date_utc": "2026-09-09T00:12:49.100294+00:00",
+  "platform": "Linux-6.18.35-x86_64-with-glibc2.41",
+  "rustc": null,
+  "cargo": null,
+  "records": [
+    {
+      "command": [
+        "rustc",
+        "--version"
+      ],
+      "time_utc": "2026-09-09T00:12:49.089700+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'rustc'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "time_utc": "2026-09-09T00:12:49.090208+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "time_utc": "2026-09-09T00:12:49.090464+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "time_utc": "2026-09-09T00:12:49.090704+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml"
+      ],
+      "time_utc": "2026-09-09T00:12:49.090936+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "time_utc": "2026-09-09T00:12:49.091142+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline"
+      ],
+      "time_utc": "2026-09-09T00:12:49.091298+00:00",
+      "started": false,
+      "exit_code": null,
+      "status": "BLOCKED_MISSING_EXECUTABLE",
+      "error": "[Errno 2] No such file or directory: 'cargo'",
+      "passed": false
+    },
+    {
+      "command": [
+        "curl",
+        "--max-time",
+        "8",
+        "-I",
+        "https://static.rust-lang.org/dist/channel-rust-1.85.1.toml"
+      ],
+      "started": true,
+      "exit_code": 6,
+      "stdout": "",
+      "stderr": "  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current\n                                 Dload  Upload   Total   Spent    Left  Speed\n\n  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0curl: (6) Could not resolve host: static.rust-lang.org\n",
+      "purpose": "check official toolchain metadata reachability, no source upload"
+    }
+  ],
+  "executed_rust_tests": 0,
+  "native_window_started": false,
+  "gameplay_acceptance": false,
+  "github_calls_this_iteration": 0
+}
