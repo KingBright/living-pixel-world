@@ -1,4 +1,6 @@
-# 0.9 集中验收矩阵（待执行）
+# 0.9 集中验收矩阵
+
+> 这是原始验收计划。Mac-Studio 已执行的项目及未通过、未执行项统一记录在 `docs/MACSTUDIO_BASELINE.zh-CN.md`，不能将历史工具链缺失状态当作当前结论。
 
 必须记录源码 commit/tree、工具链、平台、完整命令、实际退出码及输出。缺少程序是 BLOCKED，不是测试通过。继承 0.8 矩阵，不替代旧功能回归。
 
@@ -40,4 +42,4 @@ cargo run --release --locked --offline -p world_cli -- run examples/local-life-m
 
 迁移合成样本之外，必须拿旧版本 6/7 可执行程序生成实际中途存档，比较转换后原系统字段、托管、仓库、人物和继续演化行为；旧回放需原执行器。
 
-本次作者环境没有 Rust 工具链，以上运行验收未执行。详见 verification/execution_attempts_v0_9.json。
+原始附件作者环境没有 Rust 工具链，当时以上运行验收未执行，历史证据见 verification/execution_attempts_v0_9.json。本机后续执行结果以 MACSTUDIO_BASELINE.zh-CN.md 为准，不覆盖或改写历史记录。

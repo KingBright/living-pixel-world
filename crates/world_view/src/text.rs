@@ -30,7 +30,7 @@ impl Frame {
                             let xx=px+gx as i32*scale+dx;let yy=py+(gy as i32+g.top)*scale+dy;
                             if xx<0||yy<0||xx>=WIDTH as i32||yy>=HEIGHT as i32{continue;}
                             let p=&mut self.pixels[yy as usize*WIDTH+xx as usize];let old=*p;
-                            let channel=|shift|((((c>>shift)&255)*alpha+((old>>shift)&255)*(255-alpha))/255)<<shift;
+                            let channel=|shift:u32|((((c>>shift)&255u32)*alpha+((old>>shift)&255u32)*(255u32-alpha))/255u32)<<shift;
                             *p=channel(16)|channel(8)|channel(0);
                         }}
                     }}
@@ -61,4 +61,13 @@ impl Frame {
     struct Oversize;
     impl TextRasterizer for Oversize {fn glyph(&self,_:char)->Option<RasterGlyph>{Some(RasterGlyph{width:65,height:1,top:0,alpha:vec![255;65]})}}
     #[test] fn oversized_font_output_is_rejected(){let mut f=Frame::new();f.set_text_rasterizer(Box::new(Oversize));f.text(0,0,"桥",0xffffff,1);assert!(f.text_cache[&'桥'].is_none());}
+    struct AlphaRamp;
+    impl TextRasterizer for AlphaRamp {
+        fn glyph(&self,_:char)->Option<RasterGlyph>{Some(RasterGlyph{width:3,height:1,top:0,alpha:vec![0,128,255]})}
+    }
+    #[test] fn glyph_alpha_blends_rgb_channels_without_cross_channel_leakage(){
+        let mut f=Frame::new();f.pixels.fill(0x204080);
+        f.set_text_rasterizer(Box::new(AlphaRamp));f.text(0,0,"桥",0xff8040,1);
+        assert_eq!(&f.pixels[..3],&[0x204080,0x8f605f,0xff8040]);
+    }
 }

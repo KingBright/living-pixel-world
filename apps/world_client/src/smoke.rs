@@ -8,7 +8,7 @@ pub(super) fn run(cfg:&Config,dir:&Path)->std::result::Result<(),Box<dyn std::er
     // Exclusive directory creation prevents overwriting a prior report or touching normal saves.
     if let Some(parent)=dir.parent(){if !parent.as_os_str().is_empty(){fs::create_dir_all(parent)?;}}
     fs::create_dir(dir)?;
-    let mut game=Game::new_scenario(cfg.settings,cfg.scenario.as_deref().unwrap_or("dry-fields"))?;
+    let mut game=Game::new_scenario(cfg.settings.clone(),cfg.scenario.as_deref().unwrap_or("dry-fields"))?;
     let mut window=Window::new("Living Pixel World native acceptance smoke",WIDTH,HEIGHT,WindowOptions{resize:false,scale:cfg.scale,..Default::default()})?;
     window.set_target_fps(60);let mut ui=UiState::default();let mut frame=Frame::new();
     if !cfg.english {if let Some(font)=fonts::load(cfg.font.as_deref())? {ui.chinese=true;frame.set_text_rasterizer(Box::new(font));}}

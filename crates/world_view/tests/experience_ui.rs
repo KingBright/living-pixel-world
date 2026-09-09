@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 use world_runtime::{Game,Settings,Pos,Position,activity::{ActorRef,ActivityKind},targets::TargetRef};
-use world_view::{actors::ActorAnimator,experience_ui::{self,UiEffect},Frame,Panel,UiState};
+use world_view::{actors::{ActorAnimator,Facing},experience_ui::{self,UiEffect},Frame,Panel,UiState};
 fn world()->Game{
     static BASE:OnceLock<Game>=OnceLock::new();
     BASE.get_or_init(||Game::new_scenario(Settings{seed:42,size_m:1024,active_radius:0,sandbox:false},"dry-fields").unwrap()).clone()
@@ -51,6 +51,26 @@ fn world()->Game{
 #[test] fn paused_redraw_has_identical_pose_and_pixels(){
     let g=world();let mut s=g.actor_activity(ActorRef::Player).unwrap();let mut a=ActorAnimator::default();a.sample(&s,100);s.position.x+=256;let pose=a.sample(&s,101);assert_eq!(a.sample(&s,101),pose);
     let mut f=Frame::new();let ui=UiState::default();world_view::render(&g,&ui,&mut f);let pixels=f.pixels.clone();world_view::render(&g,&ui,&mut f);assert_eq!(pixels,f.pixels);
+}
+#[test] fn moving_redraw_preserves_displacement_facing_for_player_and_npcs(){
+    let g=world();
+    for actor in [ActorRef::Player,ActorRef::Person(g.society.people[0].id)] {
+        for (dx,dy,facing) in [(256,0,Facing::East),(-256,0,Facing::West),(0,-256,Facing::North),(0,256,Facing::South)] {
+            let mut s=g.actor_activity(actor).unwrap();s.facing=Pos::new(0,-1);
+            let mut a=ActorAnimator::default();a.sample(&s,100);
+            s.position.x+=dx;s.position.y+=dy;let pose=a.sample(&s,101);
+            assert!(pose.moving);assert_eq!(pose.facing,facing);
+            for _ in 0..5{assert_eq!(a.sample(&s,101),pose);}
+        }
+    }
+}
+#[test] fn stopping_resumes_reported_facing_and_stationary_turns_remain_visible(){
+    let g=world();let mut s=g.actor_activity(ActorRef::Player).unwrap();s.facing=Pos::new(0,1);
+    let mut a=ActorAnimator::default();a.sample(&s,100);s.position.x+=256;
+    assert_eq!(a.sample(&s,101).facing,Facing::East);
+    let stopped=a.sample(&s,102);assert!(!stopped.moving);assert_eq!(stopped.facing,Facing::South);
+    s.facing=Pos::new(-1,0);let turned=a.sample(&s,102);
+    assert!(!turned.moving);assert_eq!(turned.facing,Facing::West);assert_eq!(a.sample(&s,102),turned);
 }
 #[test] fn teleport_and_long_sampling_gaps_do_not_create_running_animation(){
     let g=world();let mut s=g.actor_activity(ActorRef::Player).unwrap();let mut a=ActorAnimator::default();a.sample(&s,10);

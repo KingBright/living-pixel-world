@@ -245,6 +245,7 @@ fn run()->std::result::Result<(),Box<dyn std::error::Error>> {
         if screenshot{fs::create_dir_all("captures")?;frame.write_bmp(format!("captures/frame-{}.bmp",game.tick))?;ui.message="Saved displayed framebuffer.".into();}
     }
     ui.clock.cancel_wait();saver.flush()?;storage::save(&cfg.save,&game)?;
-    fs::create_dir_all("captures")?;recording.write(&game,Path::new("captures/last-session.lpwr"))?;Ok(())
+    // Keep the pre-sync runtime-v3 recording intact during the v0.9 handoff.
+    fs::create_dir_all("captures")?;recording.write(&game,Path::new("captures/last-session-v09.lpwr"))?;Ok(())
 }
 fn main(){if let Err(error)=run(){eprintln!("Living Pixel World: {error}");std::process::exit(1);}}

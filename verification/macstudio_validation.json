@@ -1,0 +1,522 @@
+{
+  "schema": 1,
+  "recorded_utc": "2026-09-09T16:22:44.507325+00:00",
+  "device": "Mac-Studio",
+  "root": "/Users/jinliang/workspace/living_pixel_world",
+  "branch": "main",
+  "original_source_commit": "2fba6a248c22a2fc1f5259b066607d6df8882568",
+  "original_source_files": 212,
+  "integrity": {
+    "observed_utc": "2026-09-09T16:16:45.042715+00:00",
+    "bundle_sha256": "6dc984e1d1bd4efc23d7b131c93c244399021acb36cd25825f59e12266701077",
+    "backup_sha256": "c3486ed8a9960e2c3c2a966a7efd57d9077e64e1a3d71e27993d7177682edb25",
+    "preserved": {
+      "saves/valley.slot0": {
+        "sha256": "034b2aebaf9d0af9375fae811c00c816b7c826a2b92e9dea554f10b565269f0c",
+        "matches_backup": true
+      },
+      "out/smoke.bmp": {
+        "sha256": "e659b24741c659906462b338b24d19304f1831207e122b0a3211627144ead669",
+        "matches_backup": true
+      },
+      "out/smoke.slot0": {
+        "sha256": "10e235e2c55dc622addff307e240d8495aa7b97fa1489b03b10849abf2629084",
+        "matches_backup": true
+      },
+      "out/smoke.lpwr": {
+        "sha256": "b59a86844c04f92edc89752a67dd00857d3c8bfb24b00b4a152aa3b15575c031",
+        "matches_backup": true
+      },
+      "captures/last-session.lpwr": {
+        "sha256": "814e40a6403400b38fc1c5836415e357054303bfa218bfcc04a1b9d62fe7f4cd",
+        "matches_backup": true
+      }
+    },
+    "platform": "ProductName:\t\tmacOS\nProductVersion:\t\t26.4\nBuildVersion:\t\t25E246",
+    "arch": "arm64",
+    "rustc": "rustc 1.85.1 (4eb161250 2025-03-15)",
+    "cargo": "cargo 1.85.1 (d73d2caf9 2024-12-31)",
+    "temporary_branch_read": {
+      "exit_code": 1,
+      "stdout": "{\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}",
+      "stderr": "gh: Not Found (HTTP 404)"
+    }
+  },
+  "checks": [
+    {
+      "name": "release-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--release",
+        "--workspace",
+        "--locked",
+        "--offline",
+        "--no-fail-fast"
+      ],
+      "exit_code": 0,
+      "seconds": 83.64,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/release-tests.log",
+      "test_summary": {
+        "suites": 31,
+        "passed": 317,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "name": "debug-view-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "world_view",
+        "--test",
+        "experience_ui"
+      ],
+      "exit_code": 0,
+      "seconds": 17.66,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/debug-view-tests.log",
+      "test_summary": {
+        "suites": 1,
+        "passed": 19,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    {
+      "name": "workspace-build",
+      "command": [
+        "cargo",
+        "build",
+        "--workspace",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "seconds": 8.72,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/workspace-build.log"
+    },
+    {
+      "name": "clippy",
+      "command": [
+        "cargo",
+        "clippy",
+        "--workspace",
+        "--all-targets",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "seconds": 95.53,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/clippy.log"
+    },
+    {
+      "name": "native-default-build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "seconds": 12.46,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-default-build.log"
+    },
+    {
+      "name": "native-audio-build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--features",
+        "audio"
+      ],
+      "exit_code": 0,
+      "seconds": 6.88,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-audio-build.log"
+    },
+    {
+      "name": "native-smoke",
+      "command": [
+        "cargo",
+        "run",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--",
+        "--smoke",
+        "/Users/jinliang/workspace/living_pixel_world/.remote-hosts-sync/v09-20260909/verification-resume/native-smoke",
+        "--size",
+        "1024",
+        "--radius",
+        "0"
+      ],
+      "exit_code": 0,
+      "seconds": 38.79,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-smoke.log"
+    },
+    {
+      "name": "launcher-syntax",
+      "command": [
+        "bash",
+        "-n",
+        "run.sh"
+      ],
+      "exit_code": 0,
+      "seconds": 0.07,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/launcher-syntax.log"
+    },
+    {
+      "name": "patch-whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 0.2,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/patch-whitespace.log"
+    },
+    {
+      "name": "native-final-default",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "seconds": 0.58,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-final-default.log"
+    },
+    {
+      "name": "native-final-audio",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "apps/world_client/Cargo.toml",
+        "--locked",
+        "--offline",
+        "--features",
+        "audio"
+      ],
+      "exit_code": 0,
+      "seconds": 6.68,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-final-audio.log"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "local-life-fuel",
+      "exit_code": 0,
+      "command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "run",
+        "/Users/jinliang/workspace/living_pixel_world/examples/local-life-fuel.lpw",
+        "--scenario",
+        "/Users/jinliang/workspace/living_pixel_world/assets/scenarios/autumn-orders.tsv",
+        "--size",
+        "1024",
+        "--radius",
+        "0"
+      ],
+      "working_directory": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-fuel",
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-fuel.log",
+      "seconds": 17.16,
+      "replay_exit_code": 0,
+      "replay_command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "replay",
+        "/Users/jinliang/workspace/living_pixel_world/.remote-hosts-sync/v09-20260909/verification-resume/local-life-fuel/out/local-life-fuel.lpwr"
+      ]
+    },
+    {
+      "name": "local-life-cancel",
+      "exit_code": 0,
+      "command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "run",
+        "/Users/jinliang/workspace/living_pixel_world/examples/local-life-cancel.lpw",
+        "--scenario",
+        "/Users/jinliang/workspace/living_pixel_world/assets/scenarios/autumn-orders.tsv",
+        "--size",
+        "1024",
+        "--radius",
+        "0"
+      ],
+      "working_directory": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-cancel",
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-cancel.log",
+      "seconds": 0.82,
+      "replay_exit_code": 0,
+      "replay_command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "replay",
+        "/Users/jinliang/workspace/living_pixel_world/.remote-hosts-sync/v09-20260909/verification-resume/local-life-cancel/out/local-life-cancel.lpwr"
+      ]
+    },
+    {
+      "name": "local-life-material",
+      "exit_code": 0,
+      "command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "run",
+        "/Users/jinliang/workspace/living_pixel_world/examples/local-life-material.lpw",
+        "--scenario",
+        "/Users/jinliang/workspace/living_pixel_world/assets/scenarios/repair-orders.tsv",
+        "--size",
+        "1024",
+        "--radius",
+        "0"
+      ],
+      "working_directory": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-material",
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/local-life-material.log",
+      "seconds": 15.17,
+      "replay_exit_code": 0,
+      "replay_command": [
+        "cargo",
+        "run",
+        "--release",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/Users/jinliang/workspace/living_pixel_world/Cargo.toml",
+        "-p",
+        "world_cli",
+        "--",
+        "replay",
+        "/Users/jinliang/workspace/living_pixel_world/.remote-hosts-sync/v09-20260909/verification-resume/local-life-material/out/local-life-material.lpwr"
+      ]
+    }
+  ],
+  "native_smoke": {
+    "passed": true,
+    "native_window": true,
+    "synthetic_host_input": true,
+    "physical_keyboard_tested": false,
+    "visual_quality_approved": false,
+    "chinese_font_loaded": true,
+    "agreement_panel": true,
+    "contract_settlement_native_tested": false,
+    "workshop_panel": true,
+    "approach_action": true,
+    "production_lifecycle_native_tested": false,
+    "target_selection": true,
+    "guide_panel": true,
+    "menu_pause": true,
+    "time_panel": true,
+    "movement": true,
+    "menu_submit": true,
+    "pause_and_step": true,
+    "save_load": true,
+    "replay": true,
+    "checksum": "45031215e50e281f"
+  },
+  "remote_ref_readback": {
+    "checks": [
+      {
+        "name": "repository",
+        "exit_code": 0,
+        "stdout": "{\"default_branch\":\"main\",\"full_name\":\"KingBright/living-pixel-world\",\"visibility\":\"public\"}",
+        "stderr": ""
+      },
+      {
+        "name": "branches",
+        "exit_code": 0,
+        "stdout": "feat/pixel-character-forge-v01\nfeat/pixel-character-forge-v02\nfeat/pixel-character-forge-v010\nimport/v0.3-source-pending\nmain\nwork/forge-head-refinement",
+        "stderr": ""
+      }
+    ]
+  },
+  "github_main_pushed": false,
+  "format_full_check_executed": false,
+  "full_debug_workspace_tests_passed": false,
+  "visual_quality_approved": false,
+  "audio_listening_tested": false,
+  "physical_keyboard_tested": false,
+  "log_sha256": {
+    ".remote-hosts-sync/v09-20260909/verification-resume/clippy.log": "4c6c332a10828f63e08b549cd8e6d73d16af3f3a684d4cb8a6e662af1b427cfa",
+    ".remote-hosts-sync/v09-20260909/verification-resume/debug-view-tests.log": "c25ea9ff9d5d4a5cb6ec54ce41c3775bcb6977380ac347b8ddc7eb31df9bf97f",
+    ".remote-hosts-sync/v09-20260909/verification-resume/launcher-syntax.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-cancel-replay.log": "b19a2123d5155eedb8fae713b08ef9fde38d1a9a1648d787ae3150d17cda167b",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-cancel.log": "e9f84ef5717d96f7d56f1bfe0bcaff3b90c5de30908729544fca9b51ddc4badc",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-fuel-replay.log": "fed1c1c643c7f5ab136db71aa3733e66ad2d42cd30c42f7ec51ce33793212a49",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-fuel.log": "60bbb0f288a01631eb7d2e228e88f155f97692eb8741f36bad4f0a9051ff935e",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-material-replay.log": "a0f94aaedaa9a913b8af19191024b175b313d6dae13c18a2be9588364b489fca",
+    ".remote-hosts-sync/v09-20260909/verification-resume/local-life-material.log": "a41703170b7a7adc61394fb30097b4804dc99dbe865c7b1b13e98f90ebb75d30",
+    ".remote-hosts-sync/v09-20260909/verification-resume/native-audio-build.log": "a999df352285290989d35b2e043aa4ab326c9db13a7698aba42e71986ba52de9",
+    ".remote-hosts-sync/v09-20260909/verification-resume/native-default-build.log": "e648ca03aebf79a898efd4a8f1a81db11ef0cc01b36fa246b070c886e321e5a9",
+    ".remote-hosts-sync/v09-20260909/verification-resume/native-final-audio.log": "abba8af78b3ace84f7e3a4c89d1814765a741b41f16b497afc0aaba8d5f1570b",
+    ".remote-hosts-sync/v09-20260909/verification-resume/native-final-default.log": "5054caee6329635a01b18816ca6be360c4cb5bc98811d10beddeb7c3f54c9124",
+    ".remote-hosts-sync/v09-20260909/verification-resume/native-smoke.log": "ac2569ff155c5fcc53f9124fbdd044dbc6d500f6941263e2242925e407a455e1",
+    ".remote-hosts-sync/v09-20260909/verification-resume/patch-whitespace.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    ".remote-hosts-sync/v09-20260909/verification-resume/release-tests.log": "30df3adca67d5cefc440aeef4d3cc721d6e4808193273e7406b476e2716113fe",
+    ".remote-hosts-sync/v09-20260909/verification-resume/workspace-build.log": "735b8d72ebff7c6d87268ca69c3b2ef574cc1592dadaba3f6512c244d0ff570e"
+  },
+  "screenshots": {
+    "native-world.png": {
+      "size": 63041,
+      "sha256": "198bb8ce6b30bf33973f565873ee597e0c879ec51c80e6fc19258868b07c2aa7"
+    },
+    "native-agreements.png": {
+      "size": 35862,
+      "sha256": "c173e43c55f4e83edf6d63930ec134854a79dfcb2e594e0bfee9ea4ccb6e17f7"
+    }
+  },
+  "validated_source_sha256": {
+    "Cargo.lock": "4fca84ca11a2969027d140cb0ca82fa792dbfe527ba025a2a6b00711bfebafa3",
+    "Cargo.toml": "a77e466ea8bd06bbe378a2087edb6521d467447abb6d9c19f6e780893773939d",
+    "apps/world_client/Cargo.lock": "f08359ecddd7afd0cb59a93bf314001bd2140b1b3e80222de8e059a9934da91c",
+    "apps/world_client/Cargo.toml": "c83bd2e812fd098636080b5c0982d8a1bdc2ae337748c5071112b047727c772c",
+    "apps/world_client/src/fonts.rs": "99ec9ffbc09c59435b34fb99f96017291b6c13389a648b4919088d1ad1bf056c",
+    "apps/world_client/src/main.rs": "fa8dee4f606207ba9116620a46330af53b32afb5f4bf5e86681fb27afb84571b",
+    "apps/world_client/src/smoke.rs": "29b8f76dd2b8a85ae14dc796704f4a425698c919ac0e0266283e24025086d717",
+    "crates/hydrology/Cargo.toml": "64f9325fcfe4a92389fa321211a421b95c4da5191896fdaeda442b6c84cb622a",
+    "crates/hydrology/src/lib.rs": "21115dfc84d013c4c7a4db6f3592f4353a5f42931932e6123832ea99f4c0fa1c",
+    "crates/sim_core/Cargo.toml": "c51ce62f636999cfa848c32cd7d4fe20f34fb8ef6a6cbb0de847845be101d615",
+    "crates/sim_core/src/lib.rs": "6023fdab9cd1ae020446d454412b31e214d2edbe25d8a9a65d5e2bcda3b14e7e",
+    "crates/simulation/Cargo.toml": "565a11adae0aee29762d8769d5fbf0e6c0e36e388296d07c0e936db6ec7d456e",
+    "crates/simulation/src/journal.rs": "0411004d1991b0eb4c2e89da00eb8f67cce6d4b2c2f4e45107706b210133ee4e",
+    "crates/simulation/src/lib.rs": "a29652c0b4fa964dfc1df38c1ce98a2aaeab97ec625361dfb95d62804b39e668",
+    "crates/simulation/tests/scenarios.rs": "8d61479c8019e5dfb33289a546ac0923cafca38788b45fc66303c92644d35920",
+    "crates/world_cli/Cargo.toml": "265819f38fb354f1c4d2ca60bb4f100a3a2c81bc7c5202d0e74d17c3fb070fc9",
+    "crates/world_cli/src/main.rs": "0cc1ddb02ea52df5a5d7b96c83a0d27509ff27e6a393d42c7126a7ce307405c6",
+    "crates/world_headless/Cargo.toml": "837eb97dae4ea91d9489267ac1db688b88e197171a0a7594e06590e527fb5e11",
+    "crates/world_headless/src/main.rs": "bb552ade3561de7793dc8bc5774863e8f23c8f51f4e04059701f5b08c352ed45",
+    "crates/world_headless/src/pixels.rs": "f23e8439d2b46d10425467517ac6485285de2fe0625365f737fbded13dd52523",
+    "crates/world_model/Cargo.toml": "d68b3a45912ebf931225819870b398da197ee74fa33524d1cd0e305b5fc2d9f7",
+    "crates/world_model/src/lib.rs": "2b687619052b9771f8339ff442a13f6f1d82ff1795e575dd7adb312df5ab721f",
+    "crates/world_runtime/Cargo.toml": "b8e9765e8ac43fee4652b219757eccecaa2662ad0dde04e1faecedce7d3c985b",
+    "crates/world_runtime/src/actions.rs": "3cc6cfd97beca6269fa7204dfc7c4e85b42585e12a6665fb29332a52ce15b9e5",
+    "crates/world_runtime/src/activity.rs": "e6c50ff409d887f865bda1767aa1bca5ce866b7b21ce58055b743c85e7b3ad8b",
+    "crates/world_runtime/src/affordances.rs": "ecab75871f6ae7731ddc88022674f7bdb773d4786e43bec50abd8736443d9892",
+    "crates/world_runtime/src/atelier.rs": "f09baf56221c6d47e736b898e2735a50aa8f24495c560ddc58ab3d78469f0ec0",
+    "crates/world_runtime/src/atelier_runtime.rs": "1e134522c5b436e6312874c7351d3df5d0eacdcf0ee61da90b6f9e6c0d6c8906",
+    "crates/world_runtime/src/autonomy.rs": "529b90ae4cc2139beace48b9b501ebacd797a63ce9b198ad9322604578fe8246",
+    "crates/world_runtime/src/autonomy_protocol.rs": "535fd90fbaee60e871655ce5bee64feb9ba9d7619e820cefb083affca6f819d5",
+    "crates/world_runtime/src/civic.rs": "3299e4e8cae9852f31eb27fedd7bf15bd5600ff045f4ab1d3d037ba995aa469b",
+    "crates/world_runtime/src/codec.rs": "4bd362651b51a586f0d21ddafecc0486eb8bf573e820ee9ab07c13d51ef7f163",
+    "crates/world_runtime/src/content.rs": "6536ebd1aecc590845bee21fb50d39a549e332a498a3f04e8c8c2850e783bb9e",
+    "crates/world_runtime/src/demography.rs": "33be0f4396ce185ddcc79d0b867aaf9673ae759e2ff774d34116248161d70969",
+    "crates/world_runtime/src/ecology.rs": "fc34b81f5f5e8da895e29c917f833d0627aa57aeec61530459085dcbea63b0bc",
+    "crates/world_runtime/src/economy.rs": "f357472ae6bd72267876247e6939c675143c983aa6b4ab1575efe6cac0261e3b",
+    "crates/world_runtime/src/experience_protocol.rs": "8b728a6f956f005ee462d023cd7139f589f6b9b70ba2fb3332a5598bf76c0efc",
+    "crates/world_runtime/src/field_guide.rs": "ad75f7743db74f56ab0807a68afd064af7adbbf039e4ba98d39cc8bda8bed3c8",
+    "crates/world_runtime/src/game.rs": "8d48644a5737883e7d195617d9e132aa91a0e95e27000982adad8da5914c1fb7",
+    "crates/world_runtime/src/geology.rs": "6a8080d6fa393e8f021b52c07efc44b3a859b6197fe4327f411b64f9f5580bcb",
+    "crates/world_runtime/src/interaction_protocol.rs": "372516f5eddf5a29d8f9426693b24ead0e9505304b876c34a5a2f65a2124e306",
+    "crates/world_runtime/src/interactions.rs": "b0b510b4c556a05a6a0974c2e0a73f8520dc6f92fdf268b95f475989d37d8c28",
+    "crates/world_runtime/src/legacy_quests.rs": "97b6a6f283797740216426048407079ab31d32713c992afdb9840121547d661e",
+    "crates/world_runtime/src/lib.rs": "3d20f4423f7bec871a15c211636c0742ead86955cd903f35504c8b221d99d1a6",
+    "crates/world_runtime/src/life_protocol.rs": "7743ccd0a646732f20f76a76b06e93627bc4606ae5197605c18dfec81eb726ad",
+    "crates/world_runtime/src/local_life.rs": "1348279f7b5d10279b15074bfc0dca580b10173cd993030b96027d9928b757f1",
+    "crates/world_runtime/src/local_life_tests.rs": "2677ec0a588365177fa8387e954dc27f43d2921546e6c808b7e0f8dd9b28c130",
+    "crates/world_runtime/src/locomotion.rs": "7ede5f3eef55f9056eae5f07d4bf666c684a3de653d3571e3ed86da5d72a74a8",
+    "crates/world_runtime/src/navigation.rs": "061fced15080ef6510bc1770a259f0e2dfba901787b888f865a7cc2bfebce36c",
+    "crates/world_runtime/src/objectives.rs": "28688245c082de8449832ce2f8c77b0430b45a5db3023129c3c92b7add9879c2",
+    "crates/world_runtime/src/promises.rs": "24386f38977fbdf49af1195f471ca52b9b8b84e42111aa3bc27ff07fd815478a",
+    "crates/world_runtime/src/protocol.rs": "bc7f95aea32a9a01bff94e208ffd09d9917a5ec283a496fa204724247e2ec288",
+    "crates/world_runtime/src/quests.rs": "3464cc45912baed710b20a166175522245a8a325ce81b1f29bb0d1b1a555fab4",
+    "crates/world_runtime/src/resources.rs": "8aca3c132c09a6296a02b601fa2814bb915828875b1020fa8c1c6d45c074681d",
+    "crates/world_runtime/src/scenarios.rs": "495bb45486264eec30f7db3771acdcd6b0358df8c2483a5d500005eaa0db299b",
+    "crates/world_runtime/src/session.rs": "43c651366f7b0feb02f1dc609ee036c630b759935c79126768195fc598af8c1d",
+    "crates/world_runtime/src/society.rs": "24850475e7dc86923633b5c693de41c7104546c3a5e75f3f4b78b41ced1261c3",
+    "crates/world_runtime/src/storage.rs": "b55ca0efdd4aa49ce352fc1af3b939265498b27b85e5319d78c23fef24121176",
+    "crates/world_runtime/src/storylets.rs": "2ee817723c3f1ef99c19986041bd0347f87b0854b913f2175950cdf434ccdcb5",
+    "crates/world_runtime/src/streaming.rs": "4fd34453e5744fbc6e35f2a471b2c92457da444ce5e97b6997334ddf5add04ab",
+    "crates/world_runtime/src/targets.rs": "8f7546f162b3ded733fe527af24455a42fe2a466516887e83e56e272d08828e3",
+    "crates/world_runtime/src/terrain.rs": "f9dd48ea89178e07916d9b98b3a6ca70af310ccff8a1bda6e30e73b2e54b290c",
+    "crates/world_runtime/src/types.rs": "ae13976c93d0c532cc7b8c16da10abe1dd1d18f43dc8bbdc57575d8c2f9b1cb7",
+    "crates/world_runtime/src/waterworks.rs": "b8f8733b5ad0dd4fe196f6f3f9a584c95570c9bb3e2b74698445594b7a407150",
+    "crates/world_runtime/src/weather.rs": "3ec899a7d8eb21ac78241a23d865f57ff2a8ae9c777005d191b5ca5ec17892ef",
+    "crates/world_runtime/src/work.rs": "f61bfd8a4b7011e3cb1b824f1a0925db23e4b682c8cd16bce10b564220b126c2",
+    "crates/world_runtime/src/work_protocol.rs": "98041b2321e3e38001b7c0e8777bd6cbf07e2bb232a9324bca23e47916bffcb4",
+    "crates/world_runtime/src/work_runtime.rs": "f5db01cd358b804679a5b88faa5bef2820f36e10e9c9cda890872fdc9c6d1cca",
+    "crates/world_runtime/tests/acceptance.rs": "cf46b48c666fc1766ccd737687d4fc63cd721b08f5142423e54536446324bdca",
+    "crates/world_runtime/tests/autonomy_production.rs": "c5dd34fc39c85eed52f1b13adc14704961266e418b0ed5db6748774ffa827dbf",
+    "crates/world_runtime/tests/experience.rs": "193490b469d0f3d1f9aad252556f4cd2e0c8fe8dc383e32f160d9428e6687f43",
+    "crates/world_runtime/tests/interaction_outcomes.rs": "5708b06097f7b33f04332fcd1edb1b3dfe66a0aa32eee834a18243fdf86bfc8c",
+    "crates/world_runtime/tests/living_systems.rs": "f55aa43471219f9082a4ebd9a09006fefd60ada852a3851d23a3336d84fe8d51",
+    "crates/world_runtime/tests/migration_v6.rs": "0f4dcdf05ba36d00f4c5672777020624f1215631c9b88dfb850f9d7646a86f1e",
+    "crates/world_runtime/tests/migration_v7.rs": "4639ce2b114b0a5a9e0cee1c76e6ae9fb65bcd21c454ae6e223510294dd45f52",
+    "crates/world_runtime/tests/support/legacy_schema.rs": "81f0a5ef4c325c1dfdbfd5c2a6e7407999cad83bedab07a40646d6e1cb493666",
+    "crates/world_runtime/tests/work_acceptance.rs": "829cb2fa72787a6baa62d20af39e883bf1c25746c024ec49e2205bb5f03657e4",
+    "crates/world_view/Cargo.toml": "3bf83b17d2a8a6f277c779b0260d78db339acc323a30793689f188cb5c4891f0",
+    "crates/world_view/src/actors.rs": "077973b28b6e52ccf42772fd004395417c8aad7ab83304c28c45f650d279d556",
+    "crates/world_view/src/atelier_ui.rs": "e3d1e5495c0afb84fd78f5723c3b5ab0b716b9a53ea4c69f2d7fb220ef269d64",
+    "crates/world_view/src/audio.rs": "54024041e655586411f1b36d4f52d80ce3a501e088c909ac527a10638e71b3b6",
+    "crates/world_view/src/experience_ui.rs": "7f55f46ec4b90df991975c80e07306c05214a69a6958c9a5e49dd196c6879d15",
+    "crates/world_view/src/lib.rs": "c7e972b0bb541e9b97cee2093b78bd00a6995909e71327e37a93a2ced6c2ea60",
+    "crates/world_view/src/local_life_ui.rs": "eb63fbe5cc7dd75223478fff6d9f08ecf26c9679b0d493ff212b78f06eb4255e",
+    "crates/world_view/src/text.rs": "8cf8bae74d711aab5cd37eb9efc93cbe829755a8ac4ae689cfdcd5c9daec4ed5",
+    "crates/world_view/src/work_ui.rs": "7cd440568dcbb2efd238283488f8cdeb37ffb21308edec8a48d5df953e6ae3b9",
+    "crates/world_view/tests/atelier_ui.rs": "05fb13733adedceeb8384d1c565e2389f05e276db91804cb2453ee2aa4094fd7",
+    "crates/world_view/tests/experience_ui.rs": "0b41996f44ef3eee15bd2cf00fd2c757180b6c80c87c357915a0ded32131b950",
+    "crates/world_view/tests/interaction_ui.rs": "d7a59d406c05a1055c4f8d62583f16a72ece2dab8a4883545c106fb17ab810ae",
+    "crates/world_view/tests/local_life_ui.rs": "db63e0237d667f3e1b2d1afe6f5326b27c0b1620e544948191924b9c28b15fe2",
+    "crates/world_view/tests/read_only.rs": "4ef9521fc58ea3279788a99278ad0647169d025cc40ce8115f5c9cd0f37d0d5f",
+    "crates/world_view/tests/work_ui.rs": "9de229ac74ab27900e193480d15e2247c4f9420b6e93d0cb6ceafaa03d202c17",
+    "crates/worldgen/Cargo.toml": "a79f4875afb09507e8ec5135c5612080b7e519903ced7d579491e7104adbe382",
+    "crates/worldgen/src/drainage.rs": "27faefc4c8180de052ae6f6e96a884fd4da78244e8b4afd5d9c5a7f843186deb",
+    "crates/worldgen/src/lib.rs": "7cec4769675e50362bbaac2fbd1f83831b64e2fbd15676f88f43de6cf9ac6123",
+    "run.sh": "a50dbe51057d080cf065fbe29926cc76b6615d11968e32e55fa7e5216f8500de",
+    "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
+    "tools/validate.rs": "eac7475ddd04d74d326758f9462e871dc711112a165974437c136d2ff7564d1c"
+  }
+}

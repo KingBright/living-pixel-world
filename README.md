@@ -2,7 +2,7 @@
 
 Rust 核心的俯视角像素开放世界 RPG。用具体场景牵引可复用组件，不把原始开放世界目标缩减为一次性 Demo。
 
-**本轮为契约履约与地方生活的源码候选，不是通过编译、测试或试玩的发行版。** 当前作者环境缺少 Rust 工具链；实际执行状态与检查证据见 [状态](docs/SOURCE_STATUS.zh-CN.md)、[验收矩阵](docs/ACCEPTANCE_V09.zh-CN.md)。完整原始目标继续保留在 `docs/REQUIREMENTS.zh-CN.md` 与 `docs/DESIGN.md`。
+**当前开发基线是 Mac-Studio 的 `/Users/jinliang/workspace/living_pixel_world`，只使用本地 `main`。** 完整 0.9 源码已从校验通过的 Git bundle 恢复，并在本机修复编译及暂停重绘问题。Release 工作区 317 项测试、Debug 界面 19 项回归已通过；完整构建、原生窗口及剩余验收状态见 [Mac-Studio 本地基线](docs/MACSTUDIO_BASELINE.zh-CN.md)。这仍不是完成视觉、长时间试玩和跨平台验收的发行版。原始交付记录见 [历史状态](docs/SOURCE_STATUS.zh-CN.md)、[验收矩阵](docs/ACCEPTANCE_V09.zh-CN.md)。完整原始目标继续保留在 `docs/REQUIREMENTS.zh-CN.md` 与 `docs/DESIGN.md`。
 
 ## 0.9 新增的游戏流程
 
@@ -19,6 +19,8 @@ F3 打开订单与地方生活面板。附近的公共公告和自己的已签�
 - 亲自加工、既有雇工加工、购买成品都能用于普通采购契约。没有隐形要求“必须亲手砍树”。
 
 ## 原生启动
+
+Mac-Studio 本地直接运行 `./run.sh`，或用 `./run.sh client-audio` 启用音频。启动脚本默认使用 `saves/valley-v09`，不会自动加载不兼容的旧 `saves/valley`；退出录制写入 `captures/last-session-v09.lpwr`，旧回放保留。后续修改先读取本机当前内容，不用旧附件或 GitHub 残缺版本覆盖本地。
 
 在仓库根目录，用固定 Rust 1.85.1 工具链运行秋末补给配置：
 

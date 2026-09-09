@@ -36,7 +36,11 @@ impl ActorAnimator {
         if displaced {
             old.phase=(old.phase+distance)%1024;
             old.facing=if dx.abs()>dy.abs(){if dx<0{Facing::West}else{Facing::East}}else if dy<0{Facing::North}else{Facing::South};
-        }else if state.facing.x!=0||state.facing.y!=0{old.facing=facing;}
+        }else if !moving&&(state.facing.x!=0||state.facing.y!=0){
+            // A repeated moving sample keeps its displacement-derived facing.
+            // Stationary actors may still turn without advancing the simulation.
+            old.facing=facing;
+        }
         let cycle=[0,2,3,2,0,-2,-3,-2];
         let foot=if moving{cycle[(old.phase/128) as usize]}else{0};
         let gesture=match state.kind {
