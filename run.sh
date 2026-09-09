@@ -14,7 +14,7 @@ DEFAULT_SAVE="${LPW_SAVE_BASE:-saves/valley-v09}"
 
 show_help() {
     echo "使用方式: ./run.sh [模式] [附加参数...]"
-    echo "0.9 默认存档: $DEFAULT_SAVE；可用 --save 或 LPW_SAVE_BASE 指定其他路径。"
+    echo "0.9 默认存档: ${DEFAULT_SAVE}；可用 --save 或 LPW_SAVE_BASE 指定其他路径。"
     echo ""
     echo "模式选项:"
     echo "  client (默认)   启动原生图形窗口客户端 (minifb 像素画面)"
@@ -40,7 +40,7 @@ case "$MODE" in
         mkdir -p saves captures
         echo "=== 正在启动原生图形客户端 ==="
 
-        echo "0.9 默认存档: $DEFAULT_SAVE；旧 saves/valley 不会被自动加载或覆盖。"
+        echo "0.9 默认存档: ${DEFAULT_SAVE}；旧 saves/valley 不会被自动加载或覆盖。"
         # Defaults precede user arguments so an explicit --save/--seed still wins.
         cargo run --release --locked --manifest-path apps/world_client/Cargo.toml -- --seed 42 --size 1024 --radius 0 --save "$DEFAULT_SAVE" "$@"
         ;;
@@ -49,7 +49,7 @@ case "$MODE" in
         shift 2>/dev/null || true
         mkdir -p saves captures
         echo "=== 正在启动原生图形客户端 (启用音频) ==="
-        echo "0.9 默认存档: $DEFAULT_SAVE；旧 saves/valley 不会被自动加载或覆盖。"
+        echo "0.9 默认存档: ${DEFAULT_SAVE}；旧 saves/valley 不会被自动加载或覆盖。"
         cargo run --release --locked --manifest-path apps/world_client/Cargo.toml --features audio -- --seed 42 --size 1024 --radius 0 --save "$DEFAULT_SAVE" "$@"
         ;;
 

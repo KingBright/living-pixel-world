@@ -215,6 +215,17 @@
       "exit_code": 0,
       "seconds": 6.68,
       "log": ".remote-hosts-sync/v09-20260909/verification-resume/native-final-audio.log"
+    },
+    {
+      "name": "launcher-localized-help",
+      "command": [
+        "bash",
+        "run.sh",
+        "--help"
+      ],
+      "exit_code": 0,
+      "expected_save_path_visible": true,
+      "log": ".remote-hosts-sync/v09-20260909/verification-resume/launcher-help.log"
     }
   ],
   "scenarios": [
@@ -407,7 +418,8 @@
     ".remote-hosts-sync/v09-20260909/verification-resume/native-smoke.log": "ac2569ff155c5fcc53f9124fbdd044dbc6d500f6941263e2242925e407a455e1",
     ".remote-hosts-sync/v09-20260909/verification-resume/patch-whitespace.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     ".remote-hosts-sync/v09-20260909/verification-resume/release-tests.log": "30df3adca67d5cefc440aeef4d3cc721d6e4808193273e7406b476e2716113fe",
-    ".remote-hosts-sync/v09-20260909/verification-resume/workspace-build.log": "735b8d72ebff7c6d87268ca69c3b2ef574cc1592dadaba3f6512c244d0ff570e"
+    ".remote-hosts-sync/v09-20260909/verification-resume/workspace-build.log": "735b8d72ebff7c6d87268ca69c3b2ef574cc1592dadaba3f6512c244d0ff570e",
+    ".remote-hosts-sync/v09-20260909/verification-resume/launcher-help.log": "4b7a1fec7b331c5c9d8e7ea64e4ab1e6bc38e2ed0ca1c34e5dfdd95d4362341a"
   },
   "screenshots": {
     "native-world.png": {
@@ -515,7 +527,7 @@
     "crates/worldgen/Cargo.toml": "a79f4875afb09507e8ec5135c5612080b7e519903ced7d579491e7104adbe382",
     "crates/worldgen/src/drainage.rs": "27faefc4c8180de052ae6f6e96a884fd4da78244e8b4afd5d9c5a7f843186deb",
     "crates/worldgen/src/lib.rs": "7cec4769675e50362bbaac2fbd1f83831b64e2fbd15676f88f43de6cf9ac6123",
-    "run.sh": "a50dbe51057d080cf065fbe29926cc76b6615d11968e32e55fa7e5216f8500de",
+    "run.sh": "ed0f84f398a57468858c9eb7c59667810149dc6d0c37ec94a1dc17e707fa6927",
     "rust-toolchain.toml": "b323b19900e4b811af0a8facce5ec11249ed135ae5a46ff5c0be90067521e11f",
     "tools/validate.rs": "eac7475ddd04d74d326758f9462e871dc711112a165974437c136d2ff7564d1c"
   }
