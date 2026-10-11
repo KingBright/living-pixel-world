@@ -1,5 +1,13 @@
 # Living Pixel World contributor instructions
 
+## Browser delivery
+
+The browser adapter is `apps/world_web` (0.9.1-web, same runtime/save version 8). Reuse the existing Rust Game, renderer, menus, validation and audio; JavaScript is limited to browser platform glue, never a second simulation. Build with `bash tools/build-web.sh` using Rust 1.95.0 and matching wasm-bindgen 0.2.108. The native workspace keeps its own pinned toolchain. Python browser tests and NAS publishing scripts are deployment/test infrastructure, not shipped game logic.
+
+Authorized NAS destination: `https://games.hackerlife.fun:8443/living-pixel-world/`, filesystem `/volume1/web/games/living-pixel-world`. Preserve every other game/domain and the existing games backend. Use the scoped publisher only after source-matched desktop/landscape/portrait browser acceptance; verify the public release afterward. Do not change NAS networking or disable SSH/TLS verification. Immutable release resources, owner checks and Caddy backup/validation are mandatory. Read `docs/WEB_DEPLOYMENT.zh-CN.md` and `verification/web_nas_validation.json` before the next web iteration.
+
+Browser data stays in the dedicated IndexedDB database `living-pixel-world-browser-v1`. Preserve two-generation recovery and stale-tab compare-and-swap. Always decode/validate imported files before replacing the live world. Do not promise server-side persistence, multiplayer, offline simulation or universally available fullscreen/orientation locking. Phone automation is touch/viewport emulation, not physical-device acceptance.
+
 ## Canonical development checkout
 
 Use Remote Hosts device **Mac-Studio**, project `/Users/jinliang/workspace/living_pixel_world`, local branch `main`. This checkout was restored from the verified complete 0.9 bundle and is the source of truth for subsequent iterations. Read current local changes before editing; do not overwrite them with an older attachment or the incomplete GitHub main. Reuse this conversation's bound workspace. Use native file_upload/file_download for artifacts, never Base64 terminal/GitHub relays. See `docs/MACSTUDIO_BASELINE.zh-CN.md` for local verification and rollback evidence.
@@ -8,7 +16,7 @@ The pre-sync `saves/valley.slot0` is save version 3 and must remain untouched. R
 
 Owned simulation, gameplay, client and executable development tools remain Rust. No Python/JS/Lua/GDScript core, no engine migration. Preserve original requirements and catalog records. Read docs/SOURCE_STATUS.zh-CN.md, V09_LOCAL_LIFE.zh-CN.md and ACCEPTANCE_V09.zh-CN.md. Demos are configurations of the real game, not separate executors.
 
-The user has requested main-only commits. Do not create feature branches or PRs. This turn explicitly defers GitHub publication: do not send code to GitHub or attempt alternate encodings/routes for earlier blocked uploads. A local main commit/bundle is not a remote update. A future authorized publish must first reconcile current remote main, preserve history, and read back the resulting ref/tree without force.
+The user requires main-only commits. Do not create feature branches or PRs. After every completed iteration and relevant checks, commit the scoped source changes and push origin/main by default, then read back the resulting remote ref/tree. Reconcile current remote main without force and preserve its history, repository visibility and unrelated local work. Never publish credentials, saves or build caches. If checks, authentication, network or reconciliation blocks the push, report the precise blocker; a local commit/bundle is not a remote update. This standing user instruction supersedes the earlier temporary deferral of GitHub publication.
 
 Game remains sole authority. QuestBook owns the existing contracts plus LocalLife. Production, construction and objectives retain distinct roles. Contract preview and submission use the same plan. Check both inventories, money, escrow, receipt budget and lifecycle before committing. Partial payment is the difference of cumulative integer entitlements; splitting a delivery cannot mint rounding profit. Accepted obligations survive outside deliveries. Cancellation/expiry return only unpaid escrow, not accepted goods or earned pay. Contact identity is not the settlement buyer or owner of escrow.
 

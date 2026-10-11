@@ -25,3 +25,7 @@
 # Local Rust validation-runner binaries.
 /lpw-validate
 /lpw-validate.exe
+
+# Reproducible browser builds and test infrastructure caches.
+/dist-web/
+**/__pycache__/

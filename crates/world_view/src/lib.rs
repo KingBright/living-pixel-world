@@ -266,6 +266,13 @@ fn seed_at(seed:u64,p:Pos)->u64 {splitmix64(seed^(p.x as u64).wrapping_mul(0x9e3
 enum Drawable {Tree(Pos,u64,Habitat),Building(usize),Person(usize),Animal(u64),Structure(u64),Loot(u64),Player}
 
 pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
+    render_internal(game,ui,frame,true);
+}
+/// Same scene and map renderer; accessible responsive browser DOM owns its HUD and menus.
+pub fn render_browser(game:&Game,ui:&UiState,frame:&mut Frame) {
+    render_internal(game,ui,frame,false);
+}
+fn render_internal(game:&Game,ui:&UiState,frame:&mut Frame,native_overlays:bool) {
     frame.pixels.fill(0x1b2831);
     let center=game.player.position.tile();let mut objects:Vec<(i32,u64,Drawable)>=Vec::new();
     for y in center.y-11..=center.y+12 {for x in center.x-17..=center.x+17 {
@@ -378,9 +385,13 @@ pub fn render(game:&Game,ui:&UiState,frame:&mut Frame) {
     if matches!(weather.kind,WeatherKind::Fog|WeatherKind::DustStorm) {for y in 0..HEIGHT {for x in 0..WIDTH {if (x+y+game.tick as usize/10)%3==0 {let c=frame.pixels[y*WIDTH+x];frame.pixels[y*WIDTH+x]=(shade(c,700)&0xffffff).saturating_add(0x202020).min(0xffffff);}}}}
     if let Some(p)=ui.inspect {let (x,y)=point(game,p);frame.outline(x-16,y-16,32,32,0xe4d4a0);}
     if let Some(at)=ui.inspect {let (x,y)=point(game,at);frame.outline(x-17,y-17,34,34,ACCENT);}
-    hud(game,ui,frame);
-    experience_ui::overlay(game,ui,frame);
-    match ui.panel {Panel::None=>{},Panel::Map=>{map(game,frame);experience_ui::map_pin(game,ui,frame)},Panel::Help=>help(frame,ui),_=>menu(game,ui,frame)}
+    if native_overlays {
+        hud(game,ui,frame);
+        experience_ui::overlay(game,ui,frame);
+        match ui.panel {Panel::None=>{},Panel::Map=>{map(game,frame);experience_ui::map_pin(game,ui,frame)},Panel::Help=>help(frame,ui),_=>menu(game,ui,frame)}
+    } else if ui.panel==Panel::Map {
+        map(game,frame);experience_ui::map_pin(game,ui,frame);
+    }
 }
 fn flame(frame:&mut Frame,x:i32,y:i32,tick:u64) {
     let flicker=(tick/4%4) as i32;frame.rect(x-7,y-13,14,13,0xc66c45);frame.rect(x-4,y-22-flicker,8,20+flicker,0xe9ad58);frame.rect(x-2,y-10,4,10,0xf1d98c);

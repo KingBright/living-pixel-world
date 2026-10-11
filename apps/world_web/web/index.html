@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172822">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Living Pixel World：同一套 Rust 世界，电脑与手机都能进入。">
+<title>Living Pixel World · 像素世界</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<main id="app" aria-label="Living Pixel World 游戏">
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">L<span>W</span></span><div><strong>像素世界</strong><small>LIVING PIXEL WORLD <span id="build-label">0.9.1 WEB</span></small></div></div>
+    <div id="world-clock">世界准备中</div>
+    <nav class="top-actions" aria-label="游戏控制">
+      <button id="pause" title="暂停或继续（P）" disabled>继续</button>
+      <button id="save" title="保存在当前浏览器" disabled>保存</button>
+      <button id="fullscreen" title="进入全屏并尝试横屏">全屏</button>
+      <button id="menu-open" title="所有功能与设置" disabled>菜单</button>
+    </nav>
+  </header>
+  <section id="playfield" aria-label="游戏区域">
+    <canvas id="world" width="960" height="540" tabindex="0" aria-label="游戏画面，点选对象后使用交互按钮"></canvas>
+    <div id="vitals" class="glass" aria-label="人物状态"><span>生命 <b id="hp">100</b></span><span>体力 <b id="stamina">100</b></span><span>铜币 <b id="coins">0</b></span></div>
+    <div id="target" class="glass">点选场景中的人物或物品</div>
+    <div id="portrait-hint" class="glass">横过手机，双手操作更舒适。竖屏也可打开菜单。</div>
+    <div id="paused-card" class="glass" hidden><strong>世界已暂停</strong><span id="pause-reason"></span><button id="resume" class="primary" data-command="resume">继续探索</button></div>
+    <div id="touch-controls" aria-label="触屏控制">
+      <div id="stick" role="group" aria-label="移动摇杆"><div class="stick-cross"></div><div id="stick-knob"></div><span>移动</span></div>
+      <div class="action-pad">
+        <button data-command="next" class="small-action">换目标</button>
+        <button data-command="approach" class="small-action">走近</button>
+        <button data-command="interact" class="interact primary">交互</button>
+        <button data-command="dodge" class="small-action">闪避</button>
+        <button data-command="attack" class="small-action danger">攻击</button>
+      </div>
+    </div>
+    <div id="desktop-tip" class="glass">WASD 移动 · 点选对象 · E 交互 · 空格攻击 · P 暂停</div>
+    <aside id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+      <div class="panel-head"><div><small>WORLD ACTIONS</small><h1 id="panel-title">旅人手册</h1></div><div><button id="panel-tab" data-command="tab" hidden>切换页</button><button data-command="close" aria-label="关闭操作面板">关闭</button></div></div>
+      <div class="panel-body"><div id="entries" role="listbox" aria-label="可选操作"></div><div class="entry-preview"><small>操作详情</small><p id="entry-detail"></p><p class="muted">操作使用真实库存、时间和资金。无法执行时会说明原因。</p><button id="activate" class="primary" disabled>执行 / 查看</button></div></div>
+    </aside>
+    <section id="settings" class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="panel-head"><div><small>YOUR WORLD</small><h1 id="settings-title">游戏菜单</h1></div><button id="menu-close">返回</button></div>
+      <div class="settings-scroll">
+        <h2>探索与生活</h2><div class="menu-grid" id="feature-menu">
+          <button data-command="guide">旅人手册</button><button data-command="inventory">背包与装备</button><button data-command="map">世界地图</button><button data-command="orders">订单与合作</button><button data-command="journal">目标与日志</button><button data-command="market">交易市场</button><button data-command="gather">采集</button><button data-command="craft">制作配方</button><button data-command="workshop">作坊生产</button><button data-command="work">工程施工</button><button data-command="garden">种植</button><button data-command="use">使用物品</button><button data-command="storage">储物容器</button><button data-command="council">城镇议事</button><button data-command="survey">地形勘查</button><button data-command="time">时间与等待</button><button data-command="rest">休息 / 起身</button><button data-command="cancel">取消当前行动</button>
+        </div>
+        <h2>建造</h2><div class="menu-grid"><button data-command="build:fire">篝火</button><button data-command="build:gate">闸门</button><button data-command="build:bridge">桥梁</button><button data-command="build:wall">围墙</button><button data-command="build:farm">农田</button><button data-command="build:well">水井</button><button data-command="build:chest">木箱</button></div>
+        <h2>存档与设备</h2><p class="muted">存档在当前浏览器，不会自动上传 NAS 或同步到另一台设备。清除站点数据前请导出备份。</p>
+        <div class="menu-grid"><button id="save-menu">保存到浏览器</button><button id="load-save">载入最近存档</button><button id="export-save">导出存档文件</button><button id="import-save">导入存档文件</button><button id="audio-toggle">开启声音</button><button id="touch-toggle">切换触屏按键</button><button id="screenshot">保存画面</button><button data-command="step">单步推进</button><button data-command="slower">降低速度</button><button data-command="faster">提高速度</button><button data-command="respawn">倒下后重生</button></div>
+        <div id="save-status" class="notice" role="status">尚未保存</div>
+        <h2>开始另一个世界</h2><p class="muted">使用原来的真实场景，不额外补发物资。新世界保存时会使用本游戏的当前存档位，重要世界请先导出。</p>
+        <label for="scenario">开局场景</label><select id="scenario"><option value="dry-fields">水与农田 · 施工入门</option><option value="river-crossing">断桥之后 · 道路与贸易</option><option value="river-journey">山谷旅人 · 自主生活</option><option value="community-garden">共享花园 · 耕作</option><option value="autumn-orders">秋季订单 · 燃料合作</option><option value="repair-orders">修缮订单 · 生产与交付</option><option value="free-world">自由世界</option></select><button id="new-world">创建新世界</button>
+        <h2>操作说明</h2><p>手机：左侧摇杆移动；轻点画面选对象，再点「交互」。菜单中先点选条目查看详情，再执行。换目标与走近可减少小物件点选困难。</p><p>电脑：WASD 移动，Q 换目标，E 交互，I 背包，M 地图，空格攻击，Shift 闪避，P 暂停，Esc 关闭，方向键与 Enter 操作菜单。</p><p>全屏和横屏锁定由浏览器决定。不支持时仍会以自适应网页运行，可以手动旋转设备。</p>
+      </div>
+    </section>
+    <section id="loading" class="loading" aria-live="polite"><div class="loading-mark">LW</div><h1>一片正在苏醒的世界</h1><p id="loading-text">加载 Rust / WebAssembly 游戏核心…</p><button id="retry" hidden>重新加载</button></section>
+  </section>
+  <footer id="bottom-bar"><div id="message" role="status">正在连接世界</div><div class="quick-actions"><button data-command="inventory">背包</button><button data-command="map">地图</button><button data-command="orders">订单</button><button data-command="cancel">取消</button></div></footer>
+  <div id="toast" role="status" hidden></div>
+  <input id="save-file" type="file" accept=".lpwsave,.slot0,.slot1,application/octet-stream" hidden>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>

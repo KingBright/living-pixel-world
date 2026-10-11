@@ -4,6 +4,14 @@ Rust 核心的俯视角像素开放世界 RPG。用具体场景牵引可复用�
 
 **当前开发基线是 Mac-Studio 的 `/Users/jinliang/workspace/living_pixel_world`，只使用本地 `main`。** 完整 0.9 源码已从校验通过的 Git bundle 恢复，并在本机修复编译及暂停重绘问题。Release 工作区 317 项测试、Debug 界面 19 项回归已通过；完整构建、原生窗口及剩余验收状态见 [Mac-Studio 本地基线](docs/MACSTUDIO_BASELINE.zh-CN.md)。这仍不是完成视觉、长时间试玩和跨平台验收的发行版。原始交付记录见 [历史状态](docs/SOURCE_STATUS.zh-CN.md)、[验收矩阵](docs/ACCEPTANCE_V09.zh-CN.md)。完整原始目标继续保留在 `docs/REQUIREMENTS.zh-CN.md` 与 `docs/DESIGN.md`。
 
+## 网页与手机入口
+
+[打开 NAS 上的像素世界](https://games.hackerlife.fun:8443/living-pixel-world/)。浏览器适配为 **0.9.1-web**，复用同一 Rust 游戏规则、像素渲染和版本 8 存档，不是另一套简化模拟。手机提供左侧摇杆、右侧动作按钮和可点选的菜单，动态适配横屏、竖屏与安全区；电脑继续支持键鼠。全屏与横屏锁定受浏览器权限限制，不支持时仍可手动旋转并正常使用网页。
+
+存档保存在当前浏览器，有两代恢复与多标签页覆盖保护，可导入/导出同版存档；没有 NAS 服务端存档或跨设备自动同步。重要进度请导出备份。NAS 只提供静态文件，世界运算在访问者浏览器中进行，切到后台会暂停。
+
+代码在 `apps/world_web/`，构建使用 `bash tools/build-web.sh`。发布路径独立于 `/hilda/`、`/pixel-forge/`。操作、测试、部署与回退见 [网页部署文档](docs/WEB_DEPLOYMENT.zh-CN.md)，实际执行结果见 `verification/web_nas_validation.json`。手机视口仿真不等于已经完成所有真机和浏览器验收。
+
 ## 0.9 新增的游戏流程
 
 已有 QuestBook 增加真实缺口公告、缩量接单、资金托管、分批交付、一次有限延期、取消/逾期结算，以及人物合作记录。生产、施工、市场和 NPC 沿用同一个 Game；契约不替玩家加工，不凭空发货或发钱。

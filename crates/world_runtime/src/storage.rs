@@ -58,6 +58,16 @@ pub fn load(path:&Path)->Result<Game> {Ok(load_report(path)?.game)}
 pub fn save(path:&Path,game:&Game)->Result<u64> {
     save_payload(path,&snapshot_bytes(game)?)
 }
+/// Portable bytes for browser storage/downloads, using the identical native save envelope.
+/// The browser owns its IndexedDB transaction; this function does not write files or spawn threads.
+pub fn export_save_bytes(game:&Game)->Result<Vec<u8>> {
+    pack(SAVE_MAGIC,1,&snapshot_bytes(game)?)
+}
+/// Validate checksum, schema and world invariants before the caller replaces its live world.
+pub fn import_save_bytes(bytes:&[u8])->Result<Game> {
+    let (_,payload)=unpack(bytes,SAVE_MAGIC)?;
+    from_snapshot(payload)
+}
 fn save_payload(path:&Path,payload:&[u8])->Result<u64> {
     let _writer=WriterLock::acquire(path)?;
     let names=slots(path);let mut generations=[None,None];
