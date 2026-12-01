@@ -1,12 +1,16 @@
 //! Platform-neutral host state, shared runtime rules and touch/keyboard semantic commands.
 use std::time::Duration;
-use world_runtime::{Action, BuildKind, Error, Game, Result, Settings, storage};
+use world_runtime::{Action, BuildKind, Error, Game, Result, Settings, storage, targets::TargetUse};
 use world_view::{Frame, Panel, UiState, HEIGHT, WIDTH, experience_ui::{self, UiEffect}};
+
+const ACTION_SOFT_LIMIT: usize = 80_000;
+const ACTION_RETAIN_WINDOW: usize = 16_384;
 
 pub struct WebSession {
     pub game: Game,
     pub ui: UiState,
     frame: Frame,
+    rgba: Vec<u8>,
     synth: world_view::audio::Synth,
     revision: u32,
 }
@@ -38,13 +42,22 @@ impl WebSession {
         };
         let mut ui=UiState::default();ui.chinese=true;ui.guide_visible=false;ui.panel=Panel::Guide;
         ui.message="点选菜单查看详情；关闭面板后，拖动左侧摇杆或使用 WASD 移动。".into();ui.sync_time();
-        Ok(Self{game,ui,frame:Frame::new(),synth:Default::default(),revision:1})
+        let mut rgba=vec![0u8;WIDTH*HEIGHT*4];
+        for px in rgba.chunks_exact_mut(4) { px[3]=255; }
+        Ok(Self{game,ui,frame:Frame::new(),rgba,synth:Default::default(),revision:1})
     }
     fn changed(&mut self) { self.revision=self.revision.wrapping_add(1);self.ui.sync_time(); }
+    fn compact_actions_if_needed(&mut self) {
+        if self.game.actions.len()>=ACTION_SOFT_LIMIT {
+            self.game.compact_action_log(ACTION_RETAIN_WINDOW);
+        }
+    }
     fn apply(&mut self,a:Action)->Result<()> {
+        self.compact_actions_if_needed();
         self.ui.clock.cancel_wait();
         if let Some(p)=self.game.interaction_preview(a) {if !p.allowed(){return Err(Error::invalid(p.detail(&self.game,true)));}}
         self.ui.message=self.game.command(a)?;
+        self.compact_actions_if_needed();
         if matches!(a,Action::Approach{..}|Action::StartProduction{..}|Action::PauseProduction{paused:false,..}|Action::CancelProduction{..}) {
             self.ui.panel=Panel::None;self.ui.selection=0;
         }
@@ -52,6 +65,7 @@ impl WebSession {
         Ok(())
     }
     fn stop(&mut self)->Result<()> {
+        self.compact_actions_if_needed();
         if self.game.player.hp>0&&(self.game.player.dx!=0||self.game.player.dy!=0){self.game.command(Action::Move{dx:0,dy:0})?;}
         Ok(())
     }
@@ -61,8 +75,9 @@ impl WebSession {
         let can_walk=self.ui.panel==Panel::None&&!self.ui.paused&&self.ui.clock.focused&&self.game.player.hp>0;
         let (dx,dy)=if can_walk{(x as i8,y as i8)}else{(0,0)};
         if self.game.player.hp>0&&(dx!=self.game.player.dx||dy!=self.game.player.dy) {
+            self.compact_actions_if_needed();
             if dx!=0||dy!=0 {self.ui.clock.cancel_wait();}
-            self.game.command(Action::Move{dx,dy})?;self.changed();
+            self.game.command(Action::Move{dx,dy})?;self.compact_actions_if_needed();self.changed();
         }
         Ok(())
     }
@@ -79,14 +94,25 @@ impl WebSession {
         if n>0 {self.changed();}
         if waiting&&self.ui.clock.wait.is_none(){if let Some((_,stop))=&self.ui.clock.last_wait{self.ui.message=stop.describe(true);}}
         if let Some(o)=&self.game.autonomy.outcome{if self.ui.route_notice!=Some(o.tick){self.ui.message=o.message.clone();self.ui.route_notice=Some(o.tick);}}
-        if self.game.actions.len()>90_000{self.ui.clock.manual_pause=true;self.ui.message="本段操作记录接近上限，请保存并重新载入，或导出备份。".into();}
+        self.compact_actions_if_needed();
         self.ui.sync_time();Ok(n)
     }
-    pub fn pixels(&mut self)->Vec<u8> {
+    pub fn render_rgba(&mut self) {
         world_view::render_browser(&self.game,&self.ui,&mut self.frame);
-        let mut rgba=Vec::with_capacity(WIDTH*HEIGHT*4);
-        for &p in &self.frame.pixels{rgba.extend_from_slice(&[(p>>16) as u8,(p>>8) as u8,p as u8,255]);}
-        rgba
+        for (&p,dst) in self.frame.pixels.iter().zip(self.rgba.chunks_exact_mut(4)) {
+            dst[0]=(p>>16) as u8;
+            dst[1]=(p>>8) as u8;
+            dst[2]=p as u8;
+            dst[3]=255;
+        }
+    }
+    pub fn rgba_ptr(&self)->usize { self.rgba.as_ptr() as usize }
+    pub fn rgba_len(&self)->usize { self.rgba.len() }
+    pub fn width(&self)->usize { WIDTH }
+    pub fn height(&self)->usize { HEIGHT }
+    pub fn pixels(&mut self)->&[u8] {
+        self.render_rgba();
+        &self.rgba
     }
     fn panel(&mut self,p:Panel)->Result<()> {
         self.stop()?;self.ui.panel=if self.ui.panel==p{Panel::None}else{p};self.ui.selection=0;Ok(())
@@ -157,20 +183,43 @@ impl WebSession {
         if bytes.len()>32*1024*1024{return Err(Error::invalid("网页版单份存档上限为 32 MiB"));}
         let next=storage::import_save_bytes(bytes)?;
         if next.settings.size_m>2048||next.settings.active_radius>1{return Err(Error::invalid("该世界超出网页版的大小预算，原世界没有被替换。"));}
-        self.game=next;self.ui.reset_for_loaded_world();self.ui.message="已完整校验并载入存档。世界暂停中，点继续开始。".into();
+        self.game=next;self.compact_actions_if_needed();self.ui.reset_for_loaded_world();self.ui.message="已完整校验并载入存档。世界暂停中，点继续开始。".into();
         self.frame.clear_presentation();self.synth=Default::default();self.changed();Ok(())
     }
     pub fn audio(&mut self)->Vec<f32>{if self.ui.paused{vec![0.0;(world_view::audio::RATE/10*2) as usize]}else{self.synth.samples(&self.game)}}
     pub fn state(&self)->String {
         let rows=if matches!(self.ui.panel,Panel::None|Panel::Map){Vec::new()}else{world_view::menu_entries(&self.game,&self.ui)};
         let entries=rows.iter().map(|e|format!("{{\"label\":{},\"detail\":{},\"has_action\":{}}}",quoted(&e.label),quoted(&e.detail),e.action.is_some())).collect::<Vec<_>>().join(",");
-        let target=self.ui.focus.and_then(|t|self.game.target_details(t)).map_or(String::new(),|d|d.title);
+        let target_detail=self.ui.focus.and_then(|t|self.game.target_details(t));
+        let target=target_detail.as_ref().map_or(String::new(),|d|d.title.clone());
+        let mut target_uses:Vec<&'static str>=Vec::new();
+        if let Some(d)=&target_detail {
+            for u in &d.uses {
+                let tag=match u {
+                    TargetUse::Talk(_)=>"talk",
+                    TargetUse::Trade(_)=>"trade",
+                    TargetUse::Workshop(_)|TargetUse::Production(_)=>"workshop",
+                    TargetUse::Work=>"work",
+                    TargetUse::Gather=>"gather",
+                    TargetUse::Craft=>"craft",
+                    TargetUse::Garden=>"garden",
+                    TargetUse::Store(_)=>"storage",
+                    TargetUse::UseItem=>"use",
+                    TargetUse::Survey=>"survey",
+                    TargetUse::Loot(_)=>"loot",
+                    TargetUse::Gate(_)=>"gate",
+                    TargetUse::Irrigation(_)=>"irrigation",
+                };
+                if !target_uses.contains(&tag) { target_uses.push(tag); }
+            }
+        }
+        let target_uses_json=target_uses.iter().map(|t|quoted(t)).collect::<Vec<_>>().join(",");
         let pause=self.ui.clock.pause_reason(self.ui.panel!=Panel::None).map_or("",|p|p.label(true));
         let g=&self.game;
-        format!("{{\"version\":\"0.9.1-web\",\"tick\":{},\"revision\":{},\"x\":{},\"y\":{},\"hp\":{},\"stamina\":{},\"hunger\":{},\"coins\":{},\"day\":{},\"time\":{},\"weather\":{},\"paused\":{},\"pause_reason\":{},\"speed\":{},\"panel\":{},\"selection\":{},\"target\":{},\"message\":{},\"building\":{},\"entries\":[{}]}}",
-            g.tick,self.revision,g.player.position.x,g.player.position.y,g.player.hp,g.player.stamina,g.player.hunger,g.player.coins,g.day(),
+        format!("{{\"version\":\"0.9.1-web\",\"tick\":{},\"revision\":{},\"actions_len\":{},\"x\":{},\"y\":{},\"hp\":{},\"stamina\":{},\"hunger\":{},\"coins\":{},\"day\":{},\"time\":{},\"weather\":{},\"paused\":{},\"pause_reason\":{},\"speed\":{},\"panel\":{},\"selection\":{},\"target\":{},\"target_uses\":[{}],\"message\":{},\"building\":{},\"entries\":[{}]}}",
+            g.tick,self.revision,g.actions.len(),g.player.position.x,g.player.position.y,g.player.hp,g.player.stamina,g.player.hunger,g.player.coins,g.day(),
             quoted(&format!("{:02}:{:02}",g.minute()%1440/60,g.minute()%60)),quoted(&format!("{:?}",g.weather.at(&g.atlas,g.player.position.tile()).kind)),
-            self.ui.paused,quoted(pause),self.ui.speed,quoted(&format!("{:?}",self.ui.panel)),self.ui.selection,quoted(&target),quoted(&self.ui.message),self.ui.build.is_some(),entries)
+            self.ui.paused,quoted(pause),self.ui.speed,quoted(&format!("{:?}",self.ui.panel)),self.ui.selection,quoted(&target),target_uses_json,quoted(&self.ui.message),self.ui.build.is_some(),entries)
     }
 }
 
@@ -193,4 +242,59 @@ impl WebSession {
     #[test] fn suspension_does_not_fast_forward(){let mut s=session();s.command("resume").unwrap();let t=s.game.tick;s.frame(5000.0).unwrap();assert_eq!(s.game.tick,t);assert!(s.ui.paused);}
     #[test] fn every_builtin_scene_uses_real_runtime(){for key in ["dry-fields","river-crossing","river-journey","community-garden","autumn-orders","repair-orders","free-world"]{WebSession::new(42,key).unwrap().game.validate().unwrap();}assert!(WebSession::new(42,"/etc/passwd").is_err());}
     #[test] fn browser_json_escape_is_valid_for_controls(){assert_eq!(quoted("a\"\\\n\t\0"),"\"a\\\"\\\\\\n\\t\\u0000\"");}
+    #[test] fn rgba_buffer_is_persistent_and_zero_copy(){
+        let mut s=session();
+        let before=s.game.checksum();
+        let ptr1=s.rgba_ptr();
+        assert_eq!(s.rgba_len(),WIDTH*HEIGHT*4);
+        assert_eq!(s.width(),WIDTH);
+        assert_eq!(s.height(),HEIGHT);
+        s.render_rgba();
+        let ptr2=s.rgba_ptr();
+        assert_eq!(ptr1,ptr2,"RGBA framebuffer pointer should remain stable across renders");
+        assert!(s.pixels().chunks_exact(4).all(|px|px[3]==255));
+        assert_eq!(s.rgba_ptr(),ptr1);
+        assert_eq!(s.game.checksum(),before);
+    }
+    #[test] fn rolling_action_compaction_prevents_90k_pause_and_preserves_state(){
+        let mut s=session();
+        s.command("resume").unwrap();
+        let tick=s.game.tick;
+        for _ in 0..90_005u64 {
+            s.game.actions.push(world_runtime::actions::RecordedAction {
+                tick,
+                sequence: s.game.next_sequence,
+                action: Action::Move{dx:0,dy:0},
+            });
+            s.game.next_sequence+=1;
+        }
+        assert!(s.game.actions.len()>90_000);
+        s.frame(16.0).unwrap();
+        assert!(!s.ui.paused,"soft rolling compaction should never force-pause gameplay");
+        assert_eq!(s.game.actions.len(),ACTION_RETAIN_WINDOW);
+        s.game.validate().unwrap();
+        let mut s2=session();
+        for _ in 0..85_000 {
+            s2.game.actions.push(world_runtime::actions::RecordedAction {
+                tick: s2.game.tick,
+                sequence: s2.game.next_sequence,
+                action: Action::Move{dx:0,dy:0},
+            });
+            s2.game.next_sequence+=1;
+        }
+        let h2=s2.game.checksum();
+        s2.compact_actions_if_needed();
+        assert_eq!(s2.game.actions.len(),ACTION_RETAIN_WINDOW);
+        assert_eq!(s2.game.checksum(),h2);
+        s2.game.validate().unwrap();
+    }
+    #[test] fn state_exposes_context_uses_without_mutating_world(){
+        let mut s=session();
+        s.command("next").unwrap();
+        let h=s.game.checksum();
+        let json=s.state();
+        assert!(json.contains("\"target_uses\":["));
+        assert!(json.contains("\"actions_len\":"));
+        assert_eq!(s.game.checksum(),h);
+    }
 }

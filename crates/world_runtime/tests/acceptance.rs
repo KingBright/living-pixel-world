@@ -66,6 +66,25 @@ fn checkpoint_log_compaction_is_not_a_world_state_change() {
     assert_eq!(replay.play(ReplayBudget::default()).unwrap().checksum(),g.checksum());
 }
 #[test]
+fn rolling_action_log_compaction_preserves_order_and_checksum() {
+    let mut g=world(false);
+    for i in 0..80 {
+        g.command(Action::Move{dx:if i%2==0{1}else{0},dy:0}).unwrap();
+        g.advance(1).unwrap();
+    }
+    let before_hash=g.checksum();
+    let last_seq=g.actions.last().unwrap().sequence;
+    let dropped=g.compact_action_log(32);
+    assert_eq!(dropped,48);
+    assert_eq!(g.actions.len(),32);
+    assert_eq!(g.actions.last().unwrap().sequence,last_seq);
+    assert_eq!(g.checksum(),before_hash);
+    g.validate().unwrap();
+    g.command(Action::Move{dx:0,dy:0}).unwrap();
+    assert_eq!(g.actions.len(),33);
+    g.validate().unwrap();
+}
+#[test]
 fn two_generation_storage_recovers_the_older_intact_snapshot() {
     let directory=temporary();let base=directory.join("world");let mut g=world(false);
     assert_eq!(storage::save(&base,&g).unwrap(),1);let old=g.checksum();

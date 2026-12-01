@@ -96,6 +96,15 @@ impl Game {
         sim_core::checksum64(bytes)
     }
     pub fn coin_total(&self)->u64 {self.economy.coin_total()+self.society.coin_total()+self.quests.coin_total()+self.player.coins+self.work.escrow_coins()+self.ateliers.escrow_coins()}
+    /// Trim oldest recorded actions into a rolling window while keeping recent activity continuity
+    /// and strict monotonic tick/sequence ordering. Authoritative world state and checksum are unchanged.
+    pub fn compact_action_log(&mut self,retain:usize)->usize {
+        let keep=retain.min(MAX_ACTIONS);
+        if self.actions.len()<=keep {return 0;}
+        let drop_count=self.actions.len()-keep;
+        self.actions.drain(..drop_count);
+        drop_count
+    }
     pub fn emit(&mut self,kind:&str,text:&str,at:Pos,town:Option<usize>) {
         let id=self.next_id;self.next_id+=1;
         self.events.push(WorldEvent{id,tick:self.tick,at,kind:kind.into(),text:text.into()});

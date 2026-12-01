@@ -4,13 +4,23 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
-TOOLCHAIN="${LPW_WEB_TOOLCHAIN:-1.95.0}"
-[ "$(wasm-bindgen --version)" = 'wasm-bindgen 0.2.108' ] || { echo 'Requires wasm-bindgen-cli 0.2.108, matching the locked crate.' >&2; exit 1; }
+TOOLCHAIN="${LPW_WEB_TOOLCHAIN:-1.99.1}"
+LOCKED_WBG=$(python3 - <<'PY'
+import tomllib
+from pathlib import Path
+lock = tomllib.loads(Path("apps/world_web/Cargo.lock").read_text())
+for pkg in lock.get("package", []):
+    if pkg.get("name") == "wasm-bindgen":
+        print(pkg["version"])
+        break
+PY
+)
+[ "$(wasm-bindgen --version)" = "wasm-bindgen $LOCKED_WBG" ] || { echo "Requires wasm-bindgen-cli $LOCKED_WBG, matching the locked crate (found: $(wasm-bindgen --version))." >&2; exit 1; }
 cargo +"$TOOLCHAIN" build --release --locked --target wasm32-unknown-unknown --manifest-path apps/world_web/Cargo.toml
 TARGET=$(cargo +"$TOOLCHAIN" metadata --manifest-path apps/world_web/Cargo.toml --no-deps --format-version 1 | python3 -c 'import json,sys;print(json.load(sys.stdin)["target_directory"])')
 mkdir -p dist-web/pkg
 wasm-bindgen --target web --no-typescript --out-dir dist-web/pkg "$TARGET/wasm32-unknown-unknown/release/world_web.wasm"
-cp apps/world_web/web/index.html apps/world_web/web/style.css apps/world_web/web/app.js apps/world_web/web/manifest.webmanifest dist-web/
+cp apps/world_web/web/index.html apps/world_web/web/style.css apps/world_web/web/app.js apps/world_web/web/audio-worklet.js apps/world_web/web/manifest.webmanifest dist-web/
 # Packaging metadata only. No game logic or content is generated outside Rust.
 python3 - <<'PY'
 from pathlib import Path

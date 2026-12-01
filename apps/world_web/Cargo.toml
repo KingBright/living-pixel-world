@@ -16,11 +16,12 @@ world_view = { path = "../../crates/world_view" }
 sim_core = { path = "../../crates/sim_core" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "=0.2.108"
+wasm-bindgen = "=0.2.130"
 
 [profile.release]
 opt-level = 2
-lto = false
+lto = "thin"
+codegen-units = 1
 
 [lints.rust]
 unsafe_code = "forbid"

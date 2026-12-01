@@ -34,11 +34,11 @@ NAS 仅托管静态 HTML/CSS/JS/WASM 文件，游戏计算运行在访问者设�
 
 ## 构建和验收
 
-Mac-Studio 已有 Rust 1.95.0 的 `wasm32-unknown-unknown` 标准库以及 wasm-bindgen-cli 0.2.108。Web crate 锁定同版本 wasm-bindgen，普通原生工作区继续使用仓库原有的 Rust 工具链。
+Mac-Studio 已安装 Rust 1.99.1 的 `wasm32-unknown-unknown` 标准库以及 wasm-bindgen-cli 0.2.130。Web crate 锁定同版本 wasm-bindgen，原生与 Web 工作区均使用仓库固定的 Rust 1.99.1；旧版编译器的历史验收记录不作为此次升级的验证结果。
 
 ```sh
 bash tools/build-web.sh
-cargo +1.95.0 test --release --locked --manifest-path apps/world_web/Cargo.toml
+cargo +1.99.1 test --release --locked --manifest-path apps/world_web/Cargo.toml
 cargo test --release --workspace --locked --offline --no-fail-fast
 ../hilda-homeward/.venv/bin/python apps/world_web/tests/browser_smoke.py \
   --out .remote-hosts-sync/web-port-20260911/local-browser-final

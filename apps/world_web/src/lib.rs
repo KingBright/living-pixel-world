@@ -17,7 +17,13 @@ mod browser {
             Ok(Self { inner: WebSession::new(seed, scenario).map_err(error)? })
         }
         pub fn frame(&mut self, milliseconds: f64) -> Result<u32, JsValue> { self.inner.frame(milliseconds).map_err(error) }
-        pub fn pixels(&mut self) -> Vec<u8> { self.inner.pixels() }
+        pub fn render(&mut self) { self.inner.render_rgba(); }
+        pub fn frame_ptr(&self) -> usize { self.inner.rgba_ptr() }
+        pub fn frame_len(&self) -> usize { self.inner.rgba_len() }
+        pub fn frame_width(&self) -> usize { self.inner.width() }
+        pub fn frame_height(&self) -> usize { self.inner.height() }
+        pub fn pixels(&mut self) -> Vec<u8> { self.inner.pixels().to_vec() }
+        pub fn audio_sample_rate(&self) -> u32 { world_view::audio::RATE }
         pub fn state(&self) -> String { self.inner.state() }
         pub fn command(&mut self, command: &str) -> Result<(), JsValue> { self.inner.command(command).map_err(error) }
         pub fn movement(&mut self, x: i32, y: i32) -> Result<(), JsValue> { self.inner.movement(x, y).map_err(error) }
